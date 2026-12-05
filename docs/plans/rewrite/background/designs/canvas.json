@@ -1,0 +1,83 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-05T02:30:08Z"
+ },
+ "title": "agent-chat UI",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 820,
+   "title": "# leads \u00b7 Messages, Specs, Agents",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "CsvExport.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 820,
+   "title": "# csv-export \u00b7 Tasks (list and board)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "TaskDetail.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 1280,
+   "h": 820,
+   "title": "# csv-export \u00b7 Task detail (T-2)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "NeedsYou.dc.html": {
+   "x": 0,
+   "y": 1260,
+   "w": 1280,
+   "h": 800,
+   "title": "Needs you",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Hub.dc.html": {
+   "x": 1360,
+   "y": 1260,
+   "w": 1280,
+   "h": 820,
+   "title": "Roles and settings",
+   "expand": "fill",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "CsvExport.dc.html",
+  "TaskDetail.dc.html",
+  "NeedsYou.dc.html",
+  "Hub.dc.html"
+ ],
+ "notes": {
+  "channels": {
+   "x": 0,
+   "y": -300,
+   "text": "Channels",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "hub": {
+   "x": 0,
+   "y": 960,
+   "text": "Inbox and hub setup",
+   "kind": "title1",
+   "maxW": 2640
+  }
+ },
+ "designSystems": []
+}

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Roles and settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F1E1C}a:hover{color:#000}
+input::placeholder{color:#8A877F}
+</style>
+</helmet>
+<div style="width: 100%; height: 100vh; min-height: 560px; overflow: hidden; display: flex; background: #F6F5F1; color: #1F1E1C; font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+<sc-if value="{{ is_roles }}" hint-placeholder-val="{{ true }}"><nav aria-label="Hub" style="flex: 0 0 216px; height: 100%; overflow-y: auto; background: #EEEDE8; border-right: 1px solid #E2E0DA; display: flex; flex-direction: column; padding: 14px 10px; box-sizing: border-box; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 14px">
+<span style="width: 24px; height: 24px; border-radius: 6px; background: #1F1E1C; color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">ac</span>
+<span style="font-size: 14px; font-weight: 600">agent-chat</span>
+</div>
+<a href="NeedsYou.dc.html" style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; background: transparent; color: #1F1E1C; text-decoration: none; font-size: 13px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg><span style="flex: 1">Needs you</span><span style="min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #1F1E1C; color: #fff; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center">1</span></a>
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 18px 10px 6px; font-size: 11px; font-weight: 600; color: #64625D">
+<span>Channels</span><button aria-label="New channel" style="border: 0; background: transparent; color: #64625D; padding: 0; cursor: pointer; display: inline-flex"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+</div>
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; background: transparent; color: #1F1E1C; text-decoration: none; font-size: 13px; font-weight: 500"><span style="color: #64625D; width: 14px; text-align: center">#</span><span style="flex: 1">leads</span></a>
+<a href="CsvExport.dc.html" style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; background: transparent; color: #1F1E1C; text-decoration: none; font-size: 13px; font-weight: 600"><span style="color: #64625D; width: 14px; text-align: center">#</span><span style="flex: 1">csv-export</span><span style="min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #1F1E1C; color: #fff; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center">3</span></a>
+<span style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; background: transparent; color: #1F1E1C; text-decoration: none; font-size: 13px; font-weight: 500"><span style="color: #64625D; width: 14px; text-align: center">#</span><span style="flex: 1">flag-cleanup</span></span>
+<div style="flex: 1"></div>
+<div style="border-top: 1px solid #E2E0DA; padding-top: 8px; display: flex; flex-direction: column; gap: 2px">
+<a href="#" onClick="{{ go_roles }}" style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; background: #E7E5DF; color: #1F1E1C; text-decoration: none; font-size: 13px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg><span style="flex: 1">Roles</span></a>
+<a href="#" onClick="{{ go_settings }}" style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; background: transparent; color: #1F1E1C; text-decoration: none; font-size: 13px; font-weight: 500"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line><circle cx="9" cy="6" r="2"></circle><circle cx="15" cy="12" r="2"></circle><circle cx="8" cy="18" r="2"></circle></svg><span style="flex: 1">Settings</span></a>
+</div>
+</nav></sc-if>
+<sc-if value="{{ is_settings }}" hint-placeholder-val="{{ false }}"><nav aria-label="Hub" style="flex: 0 0 216px; height: 100%; overflow-y: auto; background: #EEEDE8; border-right: 1px solid #E2E0DA; display: flex; flex-direction: column; padding: 14px 10px; box-sizing: border-box; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 14px">
+<span style="width: 24px; height: 24px; border-radius: 6px; background: #1F1E1C; color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">ac</span>
+<span style="font-size: 14px; font-weight: 600">agent-chat</span>
+</div>
+<a href="NeedsYou.dc.html" style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; background: transparent; color: #1F1E1C; text-decoration: none; font-size: 13px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg><span style="flex: 1">Needs you</span><span style="min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #1F1E1C; color: #fff; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center">1</span></a>
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 18px 10px 6px; font-size: 11px; font-weight: 600; color: #64625D">
+<span>Channels</span><button aria-label="New channel" style="border: 0; background: transparent; color: #64625D; padding: 0; cursor: pointer; display: inline-flex"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+</div>
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; background: transparent; color: #1F1E1C; text-decoration: none; font-size: 13px; font-weight: 500"><span style="color: #64625D; width: 14px; text-align: center">#</span><span style="flex: 1">leads</span></a>
+<a href="CsvExport.dc.html" style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; background: transparent; color: #1F1E1C; text-decoration: none; font-size: 13px; font-weight: 600"><span style="color: #64625D; width: 14px; text-align: center">#</span><span style="flex: 1">csv-export</span><span style="min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #1F1E1C; color: #fff; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center">3</span></a>
+<span style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; background: transparent; color: #1F1E1C; text-decoration: none; font-size: 13px; font-weight: 500"><span style="color: #64625D; width: 14px; text-align: center">#</span><span style="flex: 1">flag-cleanup</span></span>
+<div style="flex: 1"></div>
+<div style="border-top: 1px solid #E2E0DA; padding-top: 8px; display: flex; flex-direction: column; gap: 2px">
+<a href="#" onClick="{{ go_roles }}" style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; background: transparent; color: #1F1E1C; text-decoration: none; font-size: 13px; font-weight: 500"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg><span style="flex: 1">Roles</span></a>
+<a href="#" onClick="{{ go_settings }}" style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; background: #E7E5DF; color: #1F1E1C; text-decoration: none; font-size: 13px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line><circle cx="9" cy="6" r="2"></circle><circle cx="15" cy="12" r="2"></circle><circle cx="8" cy="18" r="2"></circle></svg><span style="flex: 1">Settings</span></a>
+</div>
+</nav></sc-if>
+<main style="flex: 1 1 560px; min-width: 0; height: 100%; overflow: hidden; display: flex; align-items: stretch">
+<sc-if value="{{ is_roles }}" hint-placeholder-val="{{ true }}">
+<div style="flex: 1 1 100%; min-width: 0; height: 100%; overflow: hidden; display: flex; align-items: stretch">
+<section aria-label="Roles" style="flex: 0 0 240px; height: 100%; box-sizing: border-box; overflow-y: auto; border-right: 1px solid #E2E0DA; padding: 14px 10px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 0 6px 10px"><h2 style="margin: 0; font-size: 14px; font-weight: 700">Roles <span style="color: #64625D; font-weight: 500">{{ count }}</span></h2>
+<button type="button" onClick="{{ newRole }}" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 7px; font: 600 12px 'Inter', system-ui, sans-serif; cursor: pointer; background: #1F1E1C; color: #fff; border: 1px solid #1F1E1C">New role</button></div>
+<sc-for list="{{ roles }}" as="r" hint-placeholder-count="8"><sc-if value="{{ r.active }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ r.pick }}" aria-current="true" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; border: 0; border-radius: 7px; padding: 8px 10px; cursor: pointer; font-family: 'Inter', system-ui, sans-serif; color: #1F1E1C; background: #E7E5DF"><span style="font-size: 13px; font-weight: 600">{{ r.name }}</span><span style="font-size: 11px; color: #64625D">{{ r.model }} · {{ r.effort }}</span></button></sc-if><sc-if value="{{ r.idle }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ r.pick }}" aria-current="false" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; border: 0; border-radius: 7px; padding: 8px 10px; cursor: pointer; font-family: 'Inter', system-ui, sans-serif; color: #1F1E1C; background: transparent"><span style="font-size: 13px; font-weight: 600">{{ r.name }}</span><span style="font-size: 11px; color: #64625D">{{ r.model }} · {{ r.effort }}</span></button></sc-if></sc-for>
+</section>
+<section style="flex: 999 1 460px; min-width: 0; height: 100%; box-sizing: border-box; overflow-y: auto; padding: 24px 32px">
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+<div style="max-width: 620px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: flex-end; gap: 12px">
+<label style="flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600">Name<input value="{{ sel.name }}" onChange="{{ setName }}" spellcheck="false" style="box-sizing: border-box; padding: 9px 12px; border: 1px solid #CFCDC6; border-radius: 7px; background: #fff; font: 13px 'Inter', system-ui, sans-serif; color: #1F1E1C; font-size: 18px; font-weight: 700; padding: 8px 12px"></label>
+<sc-if value="{{ notConfirming }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ askDelete }}" style="display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 7px; font: 600 12px 'Inter', system-ui, sans-serif; cursor: pointer; background: #fff; color: #1F1E1C; border: 1px solid #CFCDC6"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>Delete role</button></sc-if>
+<sc-if value="{{ confirming }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; height: 44px"><span style="font-size: 12px">Delete {{ sel.name }}?</span>
+<button type="button" onClick="{{ doDelete }}" style="height: 36px; padding: 0 14px; border-radius: 7px; font: 600 12px 'Inter', system-ui, sans-serif; cursor: pointer; background: #1F1E1C; color: #fff; border: 1px solid #1F1E1C">Delete</button>
+<button type="button" onClick="{{ cancelDelete }}" style="height: 36px; padding: 0 14px; border-radius: 7px; font: 600 12px 'Inter', system-ui, sans-serif; cursor: pointer; background: #fff; color: #1F1E1C; border: 1px solid #CFCDC6">Cancel</button></div></sc-if>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600">Default model<select value="{{ sel.model }}" onChange="{{ setModel }}" style="box-sizing: border-box; padding: 9px 12px; border: 1px solid #CFCDC6; border-radius: 7px; background: #fff; font: 13px 'Inter', system-ui, sans-serif; color: #1F1E1C; height: 40px"><option value="claude-opus-5-5">claude-opus-5-5</option><option value="claude-sonnet-5-5">claude-sonnet-5-5</option><option value="claude-haiku-5-5">claude-haiku-5-5</option><option value="claude-fable-5-2">claude-fable-5-2</option></select></label>
+<div style="display: flex; flex-direction: column; gap: 6px"><span id="effort-label" style="font-size: 12px; font-weight: 600">Default effort</span>
+<div role="group" aria-labelledby="effort-label" style="display: flex; height: 40px; border: 1px solid #CFCDC6; border-left: 0; border-radius: 7px; overflow: hidden"><sc-for list="{{ efforts }}" as="ef" hint-placeholder-count="5"><sc-if value="{{ ef.on }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ ef.pick }}" aria-pressed="true" style="flex: 1; border: 0; border-left: 1px solid #CFCDC6; padding: 9px 0; font: 12px 'Inter', system-ui, sans-serif; cursor: pointer; background: #1F1E1C; color: #fff; font-weight: 600">{{ ef.label }}</button></sc-if><sc-if value="{{ ef.off }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ ef.pick }}" aria-pressed="false" style="flex: 1; border: 0; border-left: 1px solid #CFCDC6; padding: 9px 0; font: 12px 'Inter', system-ui, sans-serif; cursor: pointer; background: #fff; color: #1F1E1C; font-weight: 500">{{ ef.label }}</button></sc-if></sc-for></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div><div style="font-size: 12px; font-weight: 600">Skills</div><div style="font-size: 12px; color: #64625D; margin-top: 2px">Folders of skills this role can use.</div></div>
+<div style="background: #fff; border: 1px solid #E2E0DA; border-radius: 10px; overflow: hidden">
+<sc-for list="{{ skills }}" as="sk" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-bottom: 1px solid #E2E0DA"><span style="color: #64625D; display: inline-flex"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg></span><code style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px">{{ sk.path }}</code><button type="button" onClick="{{ sk.remove }}" aria-label="Remove {{ sk.path }}" style="width: 36px; height: 36px; border: 0; border-radius: 6px; background: transparent; color: #64625D; cursor: pointer; display: inline-flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div></sc-for>
+<sc-if value="{{ noSkills }}" hint-placeholder-val="{{ false }}"><div style="padding: 14px; font-size: 12px; color: #64625D; border-bottom: 1px solid #E2E0DA">No skills yet. Add a folder below.</div></sc-if>
+<div style="display: flex; gap: 8px; padding: 8px; background: #FAFAF8"><label style="flex: 1; display: flex"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Skill folder path</span><input value="{{ draft }}" onChange="{{ setDraft }}" placeholder="~/.claude/skills/my-skill/" spellcheck="false" style="box-sizing: border-box; padding: 9px 12px; border: 1px solid #CFCDC6; border-radius: 7px; background: #fff; font: 13px 'Inter', system-ui, sans-serif; color: #1F1E1C; width: 100%; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px"></label>
+<button type="button" onClick="{{ addSkill }}" style="padding: 0 16px; border-radius: 7px; font: 600 12px 'Inter', system-ui, sans-serif; cursor: pointer; background: #1F1E1C; color: #fff; border: 1px solid #1F1E1C">Add</button></div>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ noSel }}" hint-placeholder-val="{{ false }}"><div style="max-width: 420px; padding-top: 40px; font-size: 13px; color: #64625D">No roles yet. Use New role to make one.</div></sc-if>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{ is_settings }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1 1 100%; min-width: 0; height: 100%; overflow: hidden; display: flex; align-items: stretch">
+<div style="flex: 999 1 560px; min-width: 0; height: 100%; overflow-y: auto; display: flex; flex-direction: column">
+<header style="padding: 14px 28px; border-bottom: 1px solid #E2E0DA"><h1 style="margin: 0; font-size: 15px; font-weight: 700">Settings</h1></header>
+<div style="padding: 24px 28px; display: flex; flex-direction: column; gap: 30px; max-width: 640px">
+<section style="display: flex; flex-direction: column; gap: 12px"><div><h2 style="margin: 0; font-size: 15px; font-weight: 700">Directories</h2><p style="margin: 4px 0 0; font-size: 12px; color: #64625D">Agents may read and write only inside these directories.</p></div><div style="background: #fff; border: 1px solid #E2E0DA; border-radius: 10px; overflow: hidden; border-top: 0"><div style="display: flex; align-items: center; padding: 11px 14px; border-top: 1px solid #E2E0DA"><code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #1F1E1C">~/code/reports-app</code><span style="flex: 1"></span><button type="button" style="border: 0; background: transparent; font: 12px 'Inter', system-ui, sans-serif; color: #1F1E1C; text-decoration: underline; cursor: pointer">Remove</button></div><div style="display: flex; align-items: center; padding: 11px 14px; border-top: 1px solid #E2E0DA"><code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #1F1E1C">~/code/billing</code><span style="flex: 1"></span><button type="button" style="border: 0; background: transparent; font: 12px 'Inter', system-ui, sans-serif; color: #1F1E1C; text-decoration: underline; cursor: pointer">Remove</button></div></div><div style="display: flex; gap: 8px; align-items: flex-end"><div style="flex: 1"><label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600">Add a directory<input placeholder="~/code/my-project" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #CFCDC6; border-radius: 7px; background: #fff; font: 12px 'JetBrains Mono', ui-monospace, monospace; color: #1F1E1C"></label></div><button type="button" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 7px; font: 600 12px 'Inter', system-ui, sans-serif; text-decoration: none; cursor: pointer; background: #1F1E1C; color: #fff; border: 1px solid #1F1E1C">Add</button></div></section>
+<section style="display: flex; flex-direction: column; gap: 12px"><div><h2 style="margin: 0; font-size: 15px; font-weight: 700">Agents</h2><p style="margin: 4px 0 0; font-size: 12px; color: #64625D">Keep work moving when an agent stops.</p></div><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px"><label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600">Minutes of silence before a task is reopened<input value="10" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #CFCDC6; border-radius: 7px; background: #fff; font: 13px 'Inter', system-ui, sans-serif; color: #1F1E1C"></label></div><p style="margin: 0; font-size: 12px; color: #64625D">When an agent stops or goes quiet, the hub reopens its tasks and tells the lead.</p></section>
+</div>
+</div>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+renderVals() {
+const view = (this.state && this.state.view) || 'roles';
+const go = (v) => (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ view: v }); };
+
+const SK = (n) => '~/.claude/skills/' + n + '/';
+const seed = [
+ { id: 1, name: 'lead', model: 'claude-opus-5-5', effort: 'high', skills: [SK('lead'), SK('planning'), SK('task-threads')] },
+ { id: 2, name: 'architect', model: 'claude-opus-5-5', effort: 'high', skills: [SK('architecture'), SK('task-threads')] },
+ { id: 3, name: 'implementer', model: 'claude-sonnet-5-5', effort: 'medium', skills: [SK('implementer'), SK('task-threads')] },
+ { id: 4, name: 'reviewer', model: 'claude-opus-5-5', effort: 'high', skills: [SK('code-review')] },
+ { id: 5, name: 'integrator', model: 'claude-sonnet-5-5', effort: 'medium', skills: [SK('integrator')] },
+ { id: 6, name: 'tester', model: 'claude-sonnet-5-5', effort: 'medium', skills: [SK('tester')] },
+ { id: 7, name: 'security', model: 'claude-opus-5-5', effort: 'high', skills: [SK('security-review')] },
+ { id: 8, name: 'docs', model: 'claude-haiku-5-5', effort: 'low', skills: [SK('docs')] },
+];
+const st = this.state || {};
+const list = st.roles || seed;
+const selId = st.sel === undefined ? 1 : st.sel;
+const sel = list.find((r) => r.id === selId) || null;
+const put = (patch) => this.setState(Object.assign({ roles: list }, patch));
+const edit = (fn) => put({ roles: list.map((r) => (r.id === selId ? fn(r) : r)) });
+const val = (e) => (e && e.target ? e.target.value : '');
+const roles = list.map((r) => ({ name: r.name || 'untitled', model: r.model, effort: r.effort, active: r.id === selId, idle: r.id !== selId, pick: () => put({ sel: r.id, confirm: false, draft: '' }) }));
+const efforts = ['low', 'medium', 'high', 'xhigh', 'max'].map((x) => ({ label: x, on: !!sel && sel.effort === x, off: !sel || sel.effort !== x, pick: () => edit((r) => Object.assign({}, r, { effort: x })) }));
+const skills = sel ? sel.skills.map((p, i) => ({ path: p, remove: () => edit((r) => Object.assign({}, r, { skills: r.skills.filter((_, j) => j !== i) })) })) : [];
+const draft = st.draft || '';
+const roleVals = {
+ roles, count: list.length, sel: sel || { name: '', model: '', effort: '' }, hasSel: !!sel, noSel: !sel, efforts, skills, noSkills: skills.length === 0, draft,
+ confirming: !!st.confirm, notConfirming: !st.confirm,
+ setName: (e) => edit((r) => Object.assign({}, r, { name: val(e) })),
+ setModel: (e) => edit((r) => Object.assign({}, r, { model: val(e) })),
+ setDraft: (e) => this.setState({ draft: val(e) }),
+ addSkill: () => { const p = draft.trim(); if (!p) return; edit((r) => Object.assign({}, r, { skills: r.skills.concat([p]) })); this.setState({ draft: '' }); },
+ newRole: () => { const id = Math.max(0, ...list.map((r) => r.id)) + 1; put({ roles: list.concat([{ id, name: 'new-role', model: 'claude-sonnet-5-5', effort: 'medium', skills: [] }]), sel: id, confirm: false, draft: '' }); },
+ askDelete: () => this.setState({ confirm: true }),
+ cancelDelete: () => this.setState({ confirm: false }),
+ doDelete: () => { const rest = list.filter((r) => r.id !== selId); put({ roles: rest, sel: rest.length ? rest[0].id : null, confirm: false }); },
+};
+
+return { is_roles: view === 'roles', is_settings: view === 'settings', go_roles: go('roles'), go_settings: go('settings'), ...roleVals };
+}
+}
+</script>
+</body>
+</html>

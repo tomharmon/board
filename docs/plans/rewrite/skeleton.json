@@ -1,0 +1,1498 @@
+{
+ "slices": [
+  {
+   "id": "P0",
+   "title": "Server foundation: Store, change bus, protocol, call registry, client, server and lifecycle",
+   "foundation": true,
+   "detail_group": 5,
+   "goal": "Make a per-user Board server able to host every board without switching any client yet. Add core's Store (connection pool, change bus, server-side waits, per-request identity) and wire-ready core types; the board-rpc crate (framed JSON protocol, handshake, error transport, the per-module call registry for every client-facing core entry point, the blocking Client with batch, async calls and push, transports, address resolution and autostart); and the board-server crate (listener with peer-credential identity, dispatch, waits, board hosts with an external-write monitor, lifecycle, idle exit, stop and restart, TestServer). Wire the hidden `board server run` and the small `board server status|stop|restart` commands.",
+   "user_visible_outcome": "Nothing changes for users. `board server status` says no server is running; `board server run --detach` starts one on the per-user socket, `board server status` then shows it, a second start reports that it is already running, and `board server stop` stops it. Every existing client still opens the board file directly, and `cargo nextest run --workspace` stays green.",
+   "depends_on": [],
+   "owns_create": [
+    "crates/board-core/src/store.rs",
+    "crates/board-core/tests/store.rs",
+    "crates/board-rpc/Cargo.toml",
+    "crates/board-rpc/src/lib.rs",
+    "crates/board-rpc/src/wire.rs",
+    "crates/board-rpc/src/registry.rs",
+    "crates/board-rpc/src/client.rs",
+    "crates/board-rpc/src/transport.rs",
+    "crates/board-rpc/src/address.rs",
+    "crates/board-rpc/src/autostart.rs",
+    "crates/board-rpc/src/calls/mod.rs",
+    "crates/board-rpc/src/calls/session.rs",
+    "crates/board-rpc/src/calls/server.rs",
+    "crates/board-rpc/src/calls/messages.rs",
+    "crates/board-rpc/src/calls/access.rs",
+    "crates/board-rpc/src/calls/actors.rs",
+    "crates/board-rpc/src/calls/files.rs",
+    "crates/board-rpc/src/calls/schemas.rs",
+    "crates/board-rpc/src/calls/sources.rs",
+    "crates/board-rpc/src/calls/swarm.rs",
+    "crates/board-rpc/src/calls/roles.rs",
+    "crates/board-rpc/src/calls/tasks.rs",
+    "crates/board-rpc/src/calls/watchers.rs",
+    "crates/board-rpc/src/calls/directory.rs",
+    "crates/board-rpc/tests/registry.rs",
+    "crates/board-rpc/tests/registry_parity.rs",
+    "crates/board-rpc/tests/client.rs",
+    "crates/board-server/Cargo.toml",
+    "crates/board-server/src/lib.rs",
+    "crates/board-server/src/listener.rs",
+    "crates/board-server/src/connection.rs",
+    "crates/board-server/src/identity.rs",
+    "crates/board-server/src/hosts.rs",
+    "crates/board-server/src/waits.rs",
+    "crates/board-server/src/lifecycle.rs",
+    "crates/board-server/src/handlers/mod.rs",
+    "crates/board-server/src/handlers/server.rs",
+    "crates/board-server/src/hub_host.rs",
+    "crates/board-server/src/rest.rs",
+    "crates/board-server/src/testing.rs",
+    "crates/board-server/tests/handshake.rs",
+    "crates/board-server/tests/bus_and_waits.rs",
+    "crates/board-server/tests/lifecycle.rs",
+    "crates/board-cli/src/server_cli.rs",
+    "crates/board-cli/src/serve_cli.rs",
+    "crates/board-cli/tests/server_lifecycle.rs",
+    "docs/SERVER.md",
+    "docs/adr/0002-board-server.md"
+   ],
+   "owns_modify": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "crates/board-core/Cargo.toml",
+    "crates/board-core/src/lib.rs",
+    "crates/board-core/src/core.rs",
+    "crates/board-core/src/errors.rs",
+    "crates/board-core/src/access.rs",
+    "crates/board-core/src/access/registry.rs",
+    "crates/board-core/src/read.rs",
+    "crates/board-core/src/drafts.rs",
+    "crates/board-core/src/files.rs",
+    "crates/board-core/src/schemas.rs",
+    "crates/board-core/src/swarm.rs",
+    "crates/board-core/src/swarm/assignment.rs",
+    "crates/board-core/src/swarm/coordination.rs",
+    "crates/board-core/src/swarm/observe.rs",
+    "crates/board-core/src/swarm/wait.rs",
+    "crates/board-core/src/automation/tasks.rs",
+    "crates/board-core/src/automation/watchers.rs",
+    "crates/board-core/src/sources/lookup.rs",
+    "crates/board-core/src/sources/targets.rs",
+    "crates/board-core/src/sources/media.rs",
+    "crates/board-core/src/sources/queue.rs",
+    "crates/board-cli/Cargo.toml",
+    "crates/board-cli/src/cli.rs",
+    "crates/board-cli/src/main.rs",
+    "crates/board-mcp/Cargo.toml",
+    "crates/board-api/Cargo.toml",
+    "crates/board-sync/Cargo.toml",
+    "ui/Cargo.toml",
+    "docs/README.md"
+   ],
+   "consumes": [],
+   "exposes": [
+    "C-STORE",
+    "C-BOARD-ID",
+    "C-WIRE",
+    "C-REGISTRY",
+    "C-CLIENT",
+    "C-IDENTITY",
+    "C-SERVER",
+    "C-SERVER-LIFECYCLE",
+    "C-TEST-SERVER"
+   ],
+   "notes": "Serial; lands first and alone. Behaviour-preserving: no client is switched, no DDL changes, DB_VERSION stays 25, and no existing test is edited (core, CLI, MCP, API, sync and UI tests stay green unchanged). Pre-adds every manifest dependency the server phase and the later slices need (board-rpc and board-server workspace members; board-rpc for board-cli, board-mcp, board-sync and ui; board-server for board-cli and as a dev-dependency of ui and board-cli; base64 0.22 for board-core's byte fields; tokio for board-server and, on Windows only, board-rpc), all already in Cargo.lock, so P1 to P3 never touch a manifest or the lock. Core changes are derive, step and actor fixes only: Serialize and Deserialize on the types contract 15.6 lists (wire mirrors in board-rpc for TaskTarget, ClaimRequest, TaskAction, DeliveryOutcome, FailureReport and InboundFile, which borrow), Kind and the Remote error with interned codes in errors.rs, Board::change_count and Board::board_id (the claim_namespace value) in core.rs, explicit-actor paths for create_channel, register_schema and download (the env-reading wrappers stay for in-process use but are not in the registry), and the swarm wait split into an owned SwarmWaitState plus a step (swarm_wait keeps its signature and behaviour, built on the step). The registry covers every client-facing core entry point in the module files listed here, excluding the local-only ones in contract 15.6. board-server runs no hub yet (hub_host.rs is a no-op HubHost that F1 wires) and its REST host is a not_implemented stub (P3). The CLI gains only the `server` command (run is hidden) and the move of today's `board serve` body into serve_cli.rs, unchanged, which P3 owns afterwards. Writes docs/SERVER.md and ADR 0002 (board server); F1's hub ADR becomes 0003. serve_cli::run(sel, args) has a frozen signature, so P1's main.rs and P3's body never collide. P0's tests and samples() build core inputs from JSON or Default, never exhaustive literals, so F0's new fields need no edit to them. Store bumps exactly once per writing call (twice when another connection committed during it) and its external-write monitor never echoes the pool's own commits (contract 15.4); replies carry bumped; session.sync_version runs the external check on demand; ConnectOptions has call_timeout. The calls! macro emits SIGNATURES, and registry_parity.rs checks every entry's parameter names in order against core's source, while client.rs drives every samples() value through Client::in_process. The new P0 tests (crates/board-core/tests/store.rs, crates/board-rpc/tests/*.rs, crates/board-server/tests/*.rs, crates/board-cli/tests/server_lifecycle.rs) are frozen afterwards."
+  },
+  {
+   "id": "P1",
+   "title": "CLI, MCP and connectors through the server",
+   "foundation": true,
+   "detail_group": 5,
+   "goal": "Switch the board CLI, the board mcp stdio bridge, the task and watcher runners and the board-sync connectors from opening the board file to board_rpc::Client: autostart, server-side waits for board wait, tail, swarm wait, watchers next --wait and MCP's parked swarm_wait, the claim-proof cache keyed by board id in the client's data directory, children that get BOARD_SERVER, BOARD_ID and their identity instead of BOARD_DB, and every CLI and MCP test running against an in-process TestServer, with no behaviour change.",
+   "user_visible_outcome": "Every `board` command and `board mcp` behaves as before, but goes through the per-user Board server, which the first command starts automatically. `board swarm wait`, `board wait`, `board tail` and MCP `swarm_wait` block inside the server instead of polling the file. Task and watcher children get BOARD_SERVER, BOARD_ID and their identity variables instead of BOARD_DB.",
+   "depends_on": [
+    "P0"
+   ],
+   "owns_create": [
+    "crates/board-cli/tests/server_clients.rs"
+   ],
+   "owns_modify": [
+    "crates/board-cli/src/main.rs",
+    "crates/board-cli/src/cli.rs",
+    "crates/board-cli/src/access_cli.rs",
+    "crates/board-cli/src/attachments.rs",
+    "crates/board-cli/src/automation_cli.rs",
+    "crates/board-cli/src/automation_cli/cache.rs",
+    "crates/board-cli/src/automation_cli/runner.rs",
+    "crates/board-cli/src/roles_cli.rs",
+    "crates/board-cli/src/swarm_cli.rs",
+    "crates/board-cli/src/sync_cli.rs",
+    "crates/board-mcp/src/lib.rs",
+    "crates/board-mcp/src/router.rs",
+    "crates/board-mcp/src/stdio.rs",
+    "crates/board-mcp/src/tools.rs",
+    "crates/board-mcp/src/tools/catalog.rs",
+    "crates/board-mcp/src/tools/read.rs",
+    "crates/board-mcp/src/tools/wait.rs",
+    "crates/board-sync/src/",
+    "crates/board-cli/tests/processes.rs",
+    "crates/board-cli/tests/swarm_cli.rs",
+    "crates/board-cli/tests/task_runner.rs",
+    "crates/board-cli/tests/init.rs",
+    "crates/board-cli/tests/init_upgrade.rs",
+    "crates/board-cli/tests/mcp_stdio/",
+    "docs/AUTOMATION.md",
+    "docs/SYNC.md",
+    "crates/board-cli/src/init/probe.rs"
+   ],
+   "consumes": [
+    "C-STORE",
+    "C-WIRE",
+    "C-REGISTRY",
+    "C-CLIENT",
+    "C-IDENTITY",
+    "C-SERVER",
+    "C-TEST-SERVER"
+   ],
+   "exposes": [
+    "C-CLI-CLIENT",
+    "C-TEST-SUPPORT-SERVER"
+   ],
+   "notes": "Runs in parallel with P2 and P3 (disjoint files; no manifest or lock edits). Mechanical type swap from &Board to &Client at about 98 Board and 26 automation call sites, plus the pieces that were not plain calls: main.rs builds a Client from the global flags (new `--board ID` and `--server ADDR` beside --db and --name) and sends the identity in Hello instead of calling bind_env, worker_binding and set_write_avatar itself; runner.rs renews and settles over the Client and gives children BOARD_SERVER (only when not the default), BOARD_ID and their identity variables, never BOARD_DB; cache.rs moves the claim-proof cache to <data>/board/claims/<sha256(board id, actor)>.db (BOARD_CLAIMS_DIR still overrides; same 0600/0700 and owner checks); `board inspect` passes BOARD_ID, BOARD_SERVER and BOARD_BIN to board-ui; MCP keeps one parked wait per session through Client::call_async and cancels it on notifications/cancelled; board_whoami and `board whoami` add board_id and keep the database path for local owner connections. board-sync's connectors take &Client and run in the CLI process with their provider tokens from its environment. conformance.rs is unchanged (it opens only its own temp file); the init MCP probe changes only as noted below. Test edits are harness-only: every spawned `board` gets BOARD_SERVER from a per-process TestServer and BOARD_SERVER_AUTOSTART=0, and mcp_stdio/client.rs gains pub helpers (test_server, board_cmd, store) that F1 freezes for later CLI and MCP test binaries; direct Board::open seeding keeps working through the server's external-write monitor, and protocol.rs keeps its raw BEGIN IMMEDIATE contention case. No assertion changes. P1 also edits crates/board-cli/src/init/probe.rs so the init MCP self-check keeps BOARD_SERVER, BOARD_SERVER_AUTOSTART and BOARD_SERVER_STATE when it strips the other BOARD_* variables; otherwise init tests would reach the person's default server (rule 0.13). F1 edits the file again in wave 3."
+  },
+  {
+   "id": "P2",
+   "title": "Desktop app through the server",
+   "foundation": true,
+   "detail_group": 5,
+   "goal": "Switch board-ui from opening the board file to board_rpc::Client: connect at start (starting the server without blocking a frame), refresh when the server's board version, checked on the app's 1 s poll, differs from the loaded one while the app's own writes cause no refresh, reconnect after the server restarts, keep the layout file in the client's config directory keyed by board id, and run every UI test against an in-process TestServer, with no visible change.",
+   "user_visible_outcome": "The desktop app looks and behaves as before. If no server is running it starts one, quitting the app leaves the server running, and reopening reconnects. Changes made by agents and the CLI appear within a second as before, and at once in an open window when the server pushes them.",
+   "depends_on": [
+    "P0"
+   ],
+   "owns_create": [
+    "ui/src/state/connection.rs"
+   ],
+   "owns_modify": [
+    "ui/src/main.rs",
+    "ui/src/state.rs",
+    "ui/src/state/browse.rs",
+    "ui/src/state/files.rs",
+    "ui/src/state/layout.rs",
+    "ui/src/state/roles.rs",
+    "ui/src/state/sources.rs",
+    "ui/src/state/swarms.rs",
+    "ui/src/state/templates.rs",
+    "ui/src/state/workspace.rs",
+    "ui/src/state/workspace/tests.rs",
+    "ui/tests/inspector.rs",
+    "ui/tests/inspector/",
+    "ui/README.md"
+   ],
+   "consumes": [
+    "C-WIRE",
+    "C-REGISTRY",
+    "C-CLIENT",
+    "C-IDENTITY",
+    "C-SERVER",
+    "C-TEST-SERVER"
+   ],
+   "exposes": [
+    "C-UI-CONNECTION"
+   ],
+   "notes": "Runs in parallel with P1 and P3. State holds a Connection (ui/src/state/connection.rs: Client, connect, autostart through board_rpc::autostart with the `board` binary beside the app, then BOARD_BIN, then PATH, non-blocking readiness polled from State::poll, reconnect every second, status for the banner S17 adds later) instead of Option<Board>. Calls stay synchronous on the UI thread with a 5 s call timeout (contract 15.11). Change detection is deterministic and matches today's: a refresh records loaded = client.sync_version() before reading; the app adopts its own writes from take_own_bumps (v == loaded + 1) without refreshing; the throttled 1 s poll calls sync_version where it called data_version and refreshes on a difference or a new server instance; pushes never move a compared version, and only a windowed app subscribes, so a push merely makes the next frame check at once. The 1 s throttle keeps today's wall-clock checks (credential, lease and typing expiry). If autostart finds no `board` beside the app, in BOARD_BIN or on PATH, the Connection status is NoBoardProgram and nothing is launched (K17); P2 unit-tests that state. Profile switching goes through session.set_profile on the owner connection and is still refused when delegated. The layout file moves from <db>.ui.json to <config>/board/ui/<board id>.json (RUNE_DIRS_ROOT still roots it in tests). The source form's copied command keeps --db <path> from Welcome while the connection is local. UI unit tests use State::test_client with Client::in_process over Store::memory. Inspector tests: the harness starts a TestServer per fixture and passes BOARD_SERVER and BOARD_SERVER_AUTOSTART=0; virtual-time tests that seed before launch, the realtime at_mark tests that write through Board::open mid-run (found by the app's next 1 s sync_version check, as today's data_version poll found them), and the composing, draft, typing and read-mark tests (own writes still refresh nothing) all stay unedited apart from the harness, and the raw labels insert keeps running before launch. No assertion changes; the 85 tests stay green."
+  },
+  {
+   "id": "P3",
+   "title": "REST inside the server",
+   "foundation": true,
+   "detail_group": 5,
+   "goal": "Host board-api inside the server: `board serve` attaches a loopback REST listener in the server for as long as it runs, requests run on the board's Store with today's per-request identity (master token, delegated credential, X-Board-Can, X-Board-Profile), and long-poll and SSE wait on the change bus instead of polling, with every route, header and response unchanged.",
+   "user_visible_outcome": "`board serve --port N` prints the same `Board API: http://127.0.0.1:N/v1` line and token and serves the same API; the listener now lives in the Board server and closes when the command exits. Event long-polls and SSE streams answer as soon as a change lands.",
+   "depends_on": [
+    "P0"
+   ],
+   "owns_create": [],
+   "owns_modify": [
+    "crates/board-api/src/",
+    "crates/board-server/src/rest.rs",
+    "crates/board-cli/src/serve_cli.rs",
+    "crates/board-cli/tests/delegation.rs",
+    "docs/REST.md"
+   ],
+   "consumes": [
+    "C-STORE",
+    "C-SERVER",
+    "C-SERVER-LIFECYCLE",
+    "C-CLIENT",
+    "C-TEST-SERVER"
+   ],
+   "exposes": [
+    "C-REST-HOST"
+   ],
+   "notes": "Runs in parallel with P1 and P2. board-api's App holds the board host's Arc<Store> instead of Arc<Mutex<Board>>; App::call runs Store::with_identity (with_profile_request semantics, so private_key and actor_mismatch rules are unchanged) on a blocking thread, so requests on different pool connections run concurrently. GET /events long-poll, POST /watcher-matches and SSE use Store waits and the bus instead of 100 to 120 ms loops. rest.rs implements server.rest_attach: owner connections only, binds 127.0.0.1:port (0 = ephemeral), master token from the request or a fresh uuid, returns {url, token}, and closes the listener when the attaching connection closes. serve_cli.rs becomes a client: it sends rest_attach, prints today's stderr lines, and waits for SIGINT, SIGTERM or the connection to drop. No persistent REST setting is added (follow-up; contract 14.1). Route tests keep the tower oneshot style over App built on Store::memory. delegation.rs spawns `board serve` against a TestServer; no assertion changes."
+  },
+  {
+   "id": "F0",
+   "title": "Core foundation: schema v26, core seams and stubs",
+   "foundation": true,
+   "detail_group": 1,
+   "goal": "Land every schema change in one DB_VERSION bump (25 to 26), fix positional inserts and readers, and pre-register every core module, choke-point hook and API signature so later slices only fill files they own.",
+   "user_visible_outcome": "Nothing changes for users except that the board file format is now version 26. `board` refuses version-25 boards with the documented message, and `cargo nextest run --workspace` stays green.",
+   "depends_on": [
+    "P1",
+    "P2",
+    "P3"
+   ],
+   "owns_create": [
+    "crates/board-core/src/settings.rs",
+    "crates/board-core/src/read_marks.rs",
+    "crates/board-core/src/delivery.rs",
+    "crates/board-core/src/hierarchy.rs",
+    "crates/board-core/src/hub.rs",
+    "crates/board-core/src/hub.sql",
+    "crates/board-core/src/accounts.rs",
+    "crates/board-core/src/permissions.rs",
+    "crates/board-core/src/specs.rs",
+    "crates/board-core/src/review.rs",
+    "crates/board-core/src/task_threads.rs",
+    "crates/board-core/src/silence.rs",
+    "crates/board-core/src/roster.rs",
+    "crates/board-core/src/needs_you.rs",
+    "crates/board-core/src/harnesses/mod.rs",
+    "crates/board-core/src/harnesses/claude.rs",
+    "crates/board-core/src/harnesses/codex.rs",
+    "crates/board-core/src/harnesses/opencode.rs",
+    "crates/board-core/src/harnesses/antigravity.rs",
+    "crates/board-core/src/automation/task_cards.rs",
+    "crates/board-core/src/roles/presets/lead.md",
+    "crates/board-core/src/roles/presets/orchestrator.md",
+    "crates/board-core/src/roles/presets/worker-protocol.md",
+    "crates/board-core/src/roles/presets/integrator.md",
+    "crates/board-core/src/roles/presets/tester.md",
+    "crates/board-core/src/roles/presets/security.md",
+    "crates/board-core/tests/foundation_schema.rs",
+    "crates/board-core/src/roles/presets/lead-skill.md",
+    "crates/board-core/src/roles/presets/orchestrator-skill.md",
+    "crates/board-rpc/src/calls/settings.rs",
+    "crates/board-rpc/src/calls/read_marks.rs",
+    "crates/board-rpc/src/calls/delivery.rs",
+    "crates/board-rpc/src/calls/hierarchy.rs",
+    "crates/board-rpc/src/calls/hub.rs",
+    "crates/board-rpc/src/calls/accounts.rs",
+    "crates/board-rpc/src/calls/permissions.rs",
+    "crates/board-rpc/src/calls/specs.rs",
+    "crates/board-rpc/src/calls/review.rs",
+    "crates/board-rpc/src/calls/task_threads.rs",
+    "crates/board-rpc/src/calls/roster.rs",
+    "crates/board-rpc/src/calls/needs_you.rs"
+   ],
+   "owns_modify": [
+    "crates/board-core/src/core.rs",
+    "crates/board-core/src/lib.rs",
+    "crates/board-core/src/swarm.rs",
+    "crates/board-core/src/swarm/schema.sql",
+    "crates/board-core/src/swarm/threads.sql",
+    "crates/board-core/src/swarm/orchestration.sql",
+    "crates/board-core/src/swarm/feed.rs",
+    "crates/board-core/src/swarm/coordination.rs",
+    "crates/board-core/src/automation.rs",
+    "crates/board-core/src/automation/tasks.rs",
+    "crates/board-core/src/automation/tasks/plans.rs",
+    "crates/board-core/src/roles.rs",
+    "crates/board-core/src/roles.sql",
+    "crates/board-core/src/schemas.rs",
+    "crates/board-core/src/directory.rs",
+    "crates/board-core/tests/schema_contract.rs",
+    "crates/board-core/tests/channel_marks.rs",
+    "crates/board-core/tests/role_library.rs",
+    "crates/board-core/tests/swarm_and_roles.rs",
+    "crates/board-core/tests/swarm_public_posts.rs",
+    "crates/board-core/tests/swarm_attention.rs",
+    "crates/board-mcp/src/tools.rs",
+    "crates/board-cli/src/swarm_cli.rs",
+    "ui/tests/inspector/attention.rs",
+    "ui/tests/inspector/swarms_and_roles.rs",
+    "crates/board-core/tests/messages.rs",
+    "crates/board-rpc/src/calls/mod.rs",
+    "crates/board-rpc/src/calls/swarm.rs",
+    "crates/board-rpc/src/calls/roles.rs",
+    "crates/board-rpc/src/calls/tasks.rs",
+    "crates/board-rpc/src/calls/directory.rs",
+    "crates/board-core/src/swarm/assignment.rs"
+   ],
+   "consumes": [
+    "C-STORE",
+    "C-REGISTRY",
+    "C-BOARD-ID"
+   ],
+   "exposes": [
+    "C-SCHEMA",
+    "C-SETTINGS",
+    "C-READMARKS-RECEIPTS",
+    "C-DELIVERY-CLAIM",
+    "C-DELIVERY-ROUTE-SEAM",
+    "C-HIERARCHY-API",
+    "C-CONN-ROLE",
+    "C-HUB-API-TYPES",
+    "C-NEEDS-YOU",
+    "C-CORE-STUBS",
+    "C-HARNESS-INFO",
+    "C-TASK-META",
+    "C-CHANNEL-TABS",
+    "C-BUILTIN-SCHEMAS",
+    "C-ROLE-PRESETS",
+    "C-REGISTRY-MODULES"
+   ],
+   "notes": "Serial; lands alone after the server phase (P0 to P3). Adds no dependency (chrono, serde_json and rusqlite are already board-core dependencies), so crates/board-core/Cargo.toml is untouched. Implements fully: settings.rs; needs_you.rs (aggregator plus decision and launch-failed items); harnesses/mod.rs; delivery insert, pending_count, claim_deliveries, mark_delivered and seed_delivery_cursor; read_marks::mark_messages_read(_tx); hierarchy leads_run, leads, conn_role, supervisor_of (basic), inbox_actor and swarm_set_delegate; tasks set_task_meta, reopen_held_by and numbering; the PlanItem fields wanted_role, next_role and branch (accepted and ignored until S13, so the tasks_plan schema is final before F1 pins it); directory channel_tabs and channel_unread_counts; the hook-side session registry functions session_for, session_upsert_user, session_note_continuation and session_touch (contract 6.2), so S02 does not wait on S03; the merge-request@1 and merge-withdrawal@1 record kinds. Everything else is a stub with the final signature from contracts sections 3 to 10. The compile-only edits to frozen tests, tools.rs, swarm_cli.rs and the two ui/tests/inspector files only add new struct fields. Deletes no tests. Expected test edits: version text in channel_marks.rs, built-in schema list in schema_contract.rs, preset count in role_library.rs. Revision: F0 also edits the built-in schema list pin in crates/board-core/tests/messages.rs (one hunk; frozen afterwards), declares the frozen AWAITING_HUMAN_SQL and STALE_HOOK_SECS in permissions.rs, stubs task_cards::open_merge_requests, passes the event cursor to delivery::route_task, reads the lead and orchestrator skill paragraphs from presets/lead-skill.md and presets/orchestrator-skill.md (handed to S08), asserts only a non-empty SWARM_WORKER_PROTOCOL, and seeds harness facts from the fact files (Antigravity uses the real agy model slugs). Revision (user answers): registers merge-withdrawal@1 (with the swarm_merge_withdrawals index and its messages.rs pin entry), and set_task_meta lets a task's holder or assignee change branch and next_role, while its wanted_role gives field_not_allowed. Revision (client-server, contract 15): builds on the server phase P0 to P3. DDL: no hub_state table (server liveness replaces the lock and heartbeat) and agent_sessions.state gains 'paused'; AWAITING_HUMAN_SQL also excludes paused sessions; core hub.rs drops HubStatus and hub_status (the server reports hub status, contract 15.9); there is no Board::set_busy_timeout. Every new client-facing core API gets a registry entry: F0 adds the module variants to crates/board-rpc/src/calls/mod.rs and creates one call file per new core module with entries for every signature F0 declares (stubs included), handed to the module's owner; it extends the swarm, roles, tasks and directory call files for the fields and methods it adds. Every new type that crosses the registry derives Serialize and Deserialize. sweep_silence takes a floor (contract 10.3), so time the server was down never counts as silence. F0 also edits crates/board-core/src/swarm/assignment.rs so worker_assignment sets checked_in_at on first contact (COALESCE, as swarm_wait does), and marks its registry entry in calls/swarm.rs as write (contract 15.16 item 34)."
+  },
+  {
+   "id": "F1",
+   "title": "Integration foundation: board-hub crate, MCP catalog, CLI commands, init through adapters, docs index",
+   "foundation": true,
+   "detail_group": 1,
+   "goal": "Create crates/board-hub with the frozen adapter trait, registry, process helpers and skills installer, and stubs for hook, digest, hub, launch, worktree, permissions and sweeper, and link it into board-server: the hub host per board and the hook call (wire types and a fail-open handler stub). Register every MCP tool row with role-based visibility and dispatch arms, every CLI command with arms delegating to per-slice modules, and the board_read full parameter. Route board init and skill install through adapters, moving the existing Claude and Codex code behind them, and give board init an interactive picker of the four harnesses. Write the shared docs (README, context glossary, docs index, MCP tables, INSTALL, INTEGRATIONS, ADR 0003 for the hub inside the server) and stub pages for each slice.",
+   "user_visible_outcome": "`board --help` lists hook, agents, accounts, settings, specs, permissions, work and server; there is no `board hub`. MCP clients see role-specific catalogs, and new tools answer `not_implemented`. On a terminal, `board init` shows a picker of the four harnesses with the detected ones checked; without a terminal, or with `--yes`, `--only`, `--dry-run` or `--json`, it configures Claude and Codex as it does today and also reports opencode and antigravity. `board settings get` and `set` work.",
+   "depends_on": [
+    "F0"
+   ],
+   "owns_create": [
+    "crates/board-hub/Cargo.toml",
+    "crates/board-hub/src/lib.rs",
+    "crates/board-hub/src/adapter.rs",
+    "crates/board-hub/src/init.rs",
+    "crates/board-hub/src/skills.rs",
+    "crates/board-hub/src/proc.rs",
+    "crates/board-hub/src/adapters/mod.rs",
+    "crates/board-hub/src/adapters/claude/",
+    "crates/board-hub/src/adapters/codex/",
+    "crates/board-hub/src/adapters/opencode/",
+    "crates/board-hub/src/adapters/antigravity/",
+    "crates/board-hub/src/hook.rs",
+    "crates/board-hub/src/digest.rs",
+    "crates/board-hub/src/hub.rs",
+    "crates/board-hub/src/launch.rs",
+    "crates/board-hub/src/worktree.rs",
+    "crates/board-hub/src/permissions.rs",
+    "crates/board-hub/src/sweeper.rs",
+    "crates/board-hub/assets/skills/",
+    "crates/board-hub/tests/support/mod.rs",
+    "crates/board-mcp/src/tools/inbox.rs",
+    "crates/board-mcp/src/tools/agents.rs",
+    "crates/board-mcp/src/tools/work.rs",
+    "crates/board-mcp/src/tools/specs.rs",
+    "crates/board-mcp/src/tools/task_meta.rs",
+    "crates/board-mcp/src/tools/task_threads.rs",
+    "crates/board-cli/src/hook_cli.rs",
+    "crates/board-cli/src/agents_cli.rs",
+    "crates/board-cli/src/accounts_cli.rs",
+    "crates/board-cli/src/settings_cli.rs",
+    "crates/board-cli/src/specs_cli.rs",
+    "crates/board-cli/src/permissions_cli.rs",
+    "crates/board-cli/src/work_cli.rs",
+    "crates/board-cli/src/read_cli.rs",
+    "crates/board-cli/src/task_fields_cli.rs",
+    "crates/board-cli/src/task_threads_cli.rs",
+    "crates/board-cli/tests/init_claude.rs",
+    "crates/board-cli/tests/init_codex.rs",
+    "docs/READING.md",
+    "docs/DELIVERY.md",
+    "docs/HUB.md",
+    "docs/LEADS.md",
+    "docs/ROLES-AND-ACCOUNTS.md",
+    "docs/SPECS.md",
+    "docs/AGENTS-AND-LIVENESS.md",
+    "docs/TASK-REVIEW.md",
+    "docs/PERMISSIONS.md",
+    "docs/harnesses/claude-code.md",
+    "docs/harnesses/codex.md",
+    "docs/harnesses/opencode.md",
+    "docs/harnesses/antigravity.md",
+    "crates/board-cli/tests/foundation_cli.rs",
+    "docs/adr/0003-resident-hub.md",
+    "docs/DESKTOP-SERVER.md",
+    "crates/board-rpc/src/calls/hook.rs",
+    "crates/board-server/src/handlers/hook.rs"
+   ],
+   "owns_modify": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "crates/board-mcp/src/tools/catalog.rs",
+    "crates/board-mcp/src/tools.rs",
+    "crates/board-mcp/src/tools/read.rs",
+    "crates/board-mcp/src/router.rs",
+    "crates/board-mcp/src/stdio.rs",
+    "crates/board-mcp/src/lib.rs",
+    "crates/board-cli/Cargo.toml",
+    "crates/board-cli/src/cli.rs",
+    "crates/board-cli/src/main.rs",
+    "crates/board-cli/src/init.rs",
+    "crates/board-cli/src/init/config.rs",
+    "crates/board-cli/src/skill_install.rs",
+    "crates/board-cli/src/automation_cli.rs",
+    "crates/board-cli/src/init/probe.rs",
+    "crates/board-cli/assets/board-swarm-SKILL.md",
+    "crates/board-cli/tests/mcp_stdio/main.rs",
+    "crates/board-cli/tests/mcp_stdio/protocol.rs",
+    "crates/board-cli/tests/mcp_stdio/worker_identity.rs",
+    "crates/board-cli/tests/mcp_stdio/client.rs",
+    "crates/board-cli/tests/init.rs",
+    "crates/board-cli/tests/init_upgrade.rs",
+    "packaging/smoke_init.py",
+    "README.md",
+    "context.md",
+    "docs/README.md",
+    "docs/MCP.md",
+    "docs/INSTALL.md",
+    "docs/INTEGRATIONS.md",
+    "crates/board-rpc/src/calls/mod.rs",
+    "crates/board-server/Cargo.toml",
+    "crates/board-server/src/hub_host.rs",
+    "crates/board-server/src/handlers/mod.rs"
+   ],
+   "consumes": [
+    "C-SCHEMA",
+    "C-CONN-ROLE",
+    "C-HIERARCHY-API",
+    "C-HARNESS-INFO",
+    "C-HUB-API-TYPES",
+    "C-SETTINGS",
+    "C-STORE",
+    "C-REGISTRY",
+    "C-CLIENT",
+    "C-SERVER",
+    "C-TEST-SUPPORT-SERVER"
+   ],
+   "exposes": [
+    "C-ADAPTER-TRAIT",
+    "C-HOOK-CLI",
+    "C-MCP-CATALOG",
+    "C-CLI-COMMANDS",
+    "C-PROC",
+    "C-SKILLS",
+    "C-DIGEST-BASIC",
+    "C-HUB-STUBS",
+    "C-DOCS-INDEX",
+    "C-TEST-SUPPORT-MCP",
+    "C-HOOK-WIRE",
+    "C-HUB-HOST-SEAM"
+   ],
+   "notes": "Runs in parallel with F2: the files are disjoint and only F1 touches Cargo.toml and Cargo.lock. Moves crates/board-cli/assets/board-swarm-SKILL.md to crates/board-hub/assets/skills/board-swarm.md unchanged, and updates the include_str! path in tests/init_upgrade.rs (the test compares against the asset's current text, so later skill edits by S08 keep it green). Moves probe.rs's process `invoke` helper into crates/board-hub/src/proc.rs (init/probe.rs keeps only the MCP self-probe `verify`, which the init driver still calls) and moves the Claude and Codex registration code from init.rs and init/config.rs into crates/board-hub/src/adapters/{claude,codex}/init.rs with behaviour preserved, and moves the Claude-only and Codex-only assertions from tests/init.rs into tests/init_claude.rs and tests/init_codex.rs (handed to S04 and S05). Adds full:true to every existing board_read call in protocol.rs and worker_identity.rs except the form-inventory test. Updates the exact catalog pins to the contract 7.3 sets. Keeps server capabilities exactly {\"tools\":{}}. Adds #![allow(dead_code)] to mcp_stdio/client.rs. Implements settings_cli.rs fully and digest::render basically; hook_cli.rs is a fail-open stub. Deletes no tests; it moves some and lists them. Revision: proc.rs also implements terminate_group, pid_alive and shell_join; tests/support/mod.rs starts with #![allow(dead_code)] and board-hub gains the dev-dependency rusqlite 0.37; adapters/mod.rs unit tests assert only registry facts (stub behaviour is tested in each adapter's own stub module); hook.rs declares S02's final HookEnv; InitContext gains db: Option<&Path>; foundation_cli.rs is created and frozen; docs/DESKTOP-SERVER.md is a stub page handed to S17. Revision (user answers): adds dialoguer (default features off) to board-cli for the board init picker, whose decisions are pure, unit-tested functions in init.rs; InitContext gains install_missing; task_update is offered to worker connections (contract 7.3, worker set of 10); board_post and swarm_post accept merge-withdrawal@1. Revision (client-server, contract 15): board-hub runs inside the server and depends on board-local only; board-cli uses it only for `board init` and `board skill install`, and the UI never links it. There is no `board hub` command and no hub_cli.rs. F1 adds board-hub to board-server's manifest, replaces P0's no-op hub_host.rs with the frozen HubHost wiring to board_hub::hub::Hub (stub loop; S03 owns the file afterwards), adds the Hook variant to the call registry with its frozen wire types in calls/hook.rs, and a fail-open handlers/hook.rs stub (S02). LaunchSpec carries board_id and server instead of db, and hook_command and mcp_command use --board (contract 5.1). hook::run, hook::confirm and permissions::decide_blocking take &Store, not &Board, and sweeper::tick takes the time the hub began supervising (contract 5.2, 6.5). hook_cli.rs is a thin client stub that prints the harness no-op. tests/support/mod.rs's TempBoard holds an Arc<Store>. mcp_stdio/client.rs keeps P1's TestServer helpers and is frozen. packaging/smoke_init.py points BOARD_SERVER at a temp socket and stops that server at the end."
+  },
+  {
+   "id": "F2",
+   "title": "UI foundation: tokens, fonts, kit, shell, routes, screen and card seams, test harness",
+   "foundation": true,
+   "detail_group": 1,
+   "goal": "Port the designs' light palette and derive dark; embed Inter and JetBrains Mono; build the shared component kit, the new Page and Aside model, the 216 px sidebar with Needs you, channels and Roles/Settings, the channel tabs and the 380 px aside. Route every page, aside, settings section, Needs you card and message card to per-slice stub modules. Keep messaging and the Advanced admin views working through legacy code. Delete the legacy screens the designs replace. Rewrite the inspector harness for standalone screen test binaries.",
+   "user_visible_outcome": "board-ui opens in the new warm-gray look in light and dark. The sidebar shows Needs you with a count, channels with unread badges and an inline + to create a channel, and Roles and Settings. Channels show their tab set; Messages and the thread pane work through the legacy views; other tabs show empty states.",
+   "depends_on": [
+    "F0"
+   ],
+   "owns_create": [
+    "ui/assets/fonts/",
+    "ui/licenses/JetBrainsMono-OFL.txt",
+    "ui/src/os.rs",
+    "ui/src/view/kit.rs",
+    "ui/src/view/screens/mod.rs",
+    "ui/src/view/screens/messages.rs",
+    "ui/src/view/screens/thread.rs",
+    "ui/src/view/screens/search.rs",
+    "ui/src/view/screens/specs.rs",
+    "ui/src/view/screens/agents.rs",
+    "ui/src/view/screens/tasks.rs",
+    "ui/src/view/screens/task_detail.rs",
+    "ui/src/view/screens/review.rs",
+    "ui/src/view/screens/roles.rs",
+    "ui/src/view/screens/needs_you.rs",
+    "ui/src/view/screens/settings.rs",
+    "ui/src/view/screens/needs_you/decision.rs",
+    "ui/src/view/screens/needs_you/permission.rs",
+    "ui/src/view/screens/needs_you/review.rs",
+    "ui/src/view/screens/settings/directories.rs",
+    "ui/src/view/screens/settings/agents.rs",
+    "ui/src/view/screens/settings/accounts.rs",
+    "ui/src/view/screens/settings/orchestration.rs",
+    "ui/src/view/screens/settings/advanced.rs",
+    "ui/src/view/cards/mod.rs",
+    "ui/src/view/cards/spec.rs",
+    "ui/src/view/cards/channel_link.rs",
+    "ui/src/view/cards/request_chips.rs",
+    "ui/src/state/screens/mod.rs",
+    "ui/src/state/screens/specs.rs",
+    "ui/src/state/screens/agents.rs",
+    "ui/src/state/screens/tasks.rs",
+    "ui/src/state/screens/task_detail.rs",
+    "ui/src/state/screens/roles.rs",
+    "ui/src/state/screens/needs_you.rs",
+    "ui/src/state/screens/settings.rs",
+    "ui/src/state/screens/cards.rs",
+    "ui/src/state/screens/needs_you/decision.rs",
+    "ui/src/state/screens/needs_you/permission.rs",
+    "ui/src/state/screens/needs_you/review.rs",
+    "ui/src/state/screens/settings/directories.rs",
+    "ui/src/state/screens/settings/agents.rs",
+    "ui/src/state/screens/settings/accounts.rs",
+    "ui/src/state/screens/settings/orchestration.rs",
+    "ui/src/state/screens/cards/spec.rs",
+    "ui/src/state/screens/cards/links.rs",
+    "ui/tests/support/harness.rs",
+    "ui/tests/legacy_messages.rs",
+    "ui/tests/legacy_advanced.rs",
+    "ui/src/view/screens/server_banner.rs",
+    "ui/src/state/screens/server.rs",
+    "ui/src/view/screens/settings/server.rs",
+    "ui/src/state/screens/settings/server.rs"
+   ],
+   "owns_modify": [
+    "ui/src/main.rs",
+    "ui/src/view.rs",
+    "ui/src/view/shell.rs",
+    "ui/src/view/icons.rs",
+    "ui/src/view/messages.rs",
+    "ui/src/view/messages/composebox.rs",
+    "ui/src/view/rich.rs",
+    "ui/src/view/rich/evidence.rs",
+    "ui/src/view/properties.rs",
+    "ui/src/view/preview.rs",
+    "ui/src/view/delivery.rs",
+    "ui/src/view/people.rs",
+    "ui/src/view/filters.rs",
+    "ui/src/view/workspace.rs",
+    "ui/src/view/workspace/admin.rs",
+    "ui/src/view/workspace/sources.rs",
+    "ui/src/view/attention.rs",
+    "ui/src/view/swarms.rs",
+    "ui/src/view/roles.rs",
+    "ui/src/view/workspace/tasks.rs",
+    "ui/src/state.rs",
+    "ui/src/state/browse.rs",
+    "ui/src/state/compose_keys.rs",
+    "ui/src/state/drafts.rs",
+    "ui/src/state/files.rs",
+    "ui/src/state/files/avif.rs",
+    "ui/src/state/people.rs",
+    "ui/src/state/raster_motion.rs",
+    "ui/src/state/layout.rs",
+    "ui/src/state/sources.rs",
+    "ui/src/state/templates.rs",
+    "ui/src/state/workspace.rs",
+    "ui/src/state/workspace/tests.rs",
+    "ui/src/state/roles.rs",
+    "ui/src/state/swarms.rs",
+    "ui/src/state/task_drafts.rs",
+    "ui/tests/inspector.rs",
+    "ui/tests/inspector/",
+    "ui/README.md",
+    "ui/inspect-readability.mjs",
+    "ui/licenses/Inter-OFL.txt",
+    ".config/nextest.toml",
+    "scripts/inspect-visuals.py",
+    "THIRD_PARTY.md"
+   ],
+   "consumes": [
+    "C-SCHEMA",
+    "C-NEEDS-YOU",
+    "C-CHANNEL-TABS",
+    "C-HARNESS-INFO",
+    "C-HUB-API-TYPES",
+    "C-CLIENT",
+    "C-UI-CONNECTION",
+    "C-TEST-SERVER",
+    "C-REGISTRY-MODULES"
+   ],
+   "exposes": [
+    "C-UI-TOKENS",
+    "C-UI-FONTS",
+    "C-UI-KIT",
+    "C-UI-ROUTES",
+    "C-UI-SCREEN-SEAMS",
+    "C-UI-CARD-SEAMS",
+    "C-UI-STATE-ACT",
+    "C-UI-OS",
+    "C-UI-TEST-HARNESS",
+    "C-UI-KEYS"
+   ],
+   "notes": "Runs in parallel with F1 (disjoint files). Deletes view/attention.rs, view/swarms.rs, view/roles.rs, view/workspace/tasks.rs, state/roles.rs, state/swarms.rs and state/task_drafts.rs, and the legacy Activity view in view/workspace.rs. Moves every surviving messaging test from ui/tests/inspector.rs and ui/tests/inspector/*.rs into ui/tests/legacy_messages.rs (owned by S10), and the source, access, schema and watcher tests into ui/tests/legacy_advanced.rs (S16), adapting only navigation keys. Deletes the tests of removed features (the expected list is in contracts section 12.2) and enumerates every deleted test by name in its PR. Inserts the cards::block and cards::request_chips calls into the legacy rich.rs and messages.rs. Placeholder #6B6862 fixes the 3.29:1 contrast failure. Revision: screens::main keeps only the access-blocked branch and routes Page::Messages straight to messages::view, whose initial body carries the legacy delivery, people-picker and filters branches and the search row moved out of view.rs. search.rs stubs overlay(s, width) -> Option<El> and escape(s, tx) -> bool; screens/mod.rs draws the overlay above main-pane and calls search::escape first. The legacy Escape chain moves to State::escape_messaging (state.rs, S10's afterwards), so main.rs and screens/mod.rs reach S10 state only through the frozen State methods of contract 9.4. view.rs legacy helpers and tokens carry #[allow(dead_code)]; icons.rs starts with #![allow(dead_code)] and adds BOLD, ITALIC, STRIKETHROUGH, LINK, LIST and CODE. The harness exposes pub Fixture::command and Fixture::tree. scripts/inspect-visuals.py is handed to S10 after F2 updates the shell rectangles. Revision (client-server, contract 15): builds on P2's Connection. Every frozen State and screen seam takes &board_rpc::Client where it took &Board (act, load, LoadCtx users), State::tick_server replaces tick_hub, and the hub seams become the server seams: state/screens/server.rs (ServerState::load and tick), view/screens/server_banner.rs and a Settings › General › Server section (view and state stubs) placed after Orchestration, all handed to S17. ui/src/state/connection.rs passes from P2 to S17 untouched by F2. The frozen harness starts one TestServer per Fixture (hub off unless Fixture::with_hub), passes BOARD_SERVER and BOARD_SERVER_AUTOSTART=0, exposes pub Fixture::server() and Fixture::store() for seeding through the server's Store, and sets no BOARD_HUB_* variables. F2 keeps P2's change detection (sync_version on the 1 s poll, own writes adopted, no subscription in headless runs) and does not touch ui/Cargo.toml or Cargo.lock; in wave 3 only F1 does."
+  },
+  {
+   "id": "S01",
+   "title": "Read watermark: board_read returns only unread unless full",
+   "foundation": false,
+   "detail_group": 2,
+   "goal": "Implement per-reader channel and thread marks plus receipts (contract 3.1). Make board_read's plain thread and channel forms return only unread messages, oldest first, advancing the mark atomically. `full:true` returns the whole window and still advances. Add `board read --unread`.",
+   "user_visible_outcome": "An agent calling board_read {target} twice gets new replies the first time and nothing the second. After another agent replies it gets just that reply. `full:true` shows the whole thread. Edits never resurface a message, and messages a hook delivered in full do not show again.",
+   "depends_on": [
+    "F0",
+    "F1",
+    "F2"
+   ],
+   "owns_create": [
+    "crates/board-core/tests/read_marks.rs",
+    "crates/board-cli/tests/mcp_reading.rs"
+   ],
+   "owns_modify": [
+    "crates/board-core/src/read_marks.rs",
+    "crates/board-mcp/src/tools/read.rs",
+    "crates/board-cli/src/read_cli.rs",
+    "docs/READING.md",
+    "scripts/swarm_handoff.py",
+    "crates/board-rpc/src/calls/read_marks.rs"
+   ],
+   "consumes": [
+    "C-READMARKS-RECEIPTS",
+    "C-SCHEMA",
+    "C-MCP-CATALOG",
+    "C-CLI-COMMANDS",
+    "C-REGISTRY-MODULES",
+    "C-TEST-SERVER"
+   ],
+   "exposes": [
+    "C-READ-SEMANTICS"
+   ],
+   "notes": "Must keep the frozen protocol.rs form-inventory test green: no new forms, only the semantics of the forms F1 registered. The reader key is the bare actor (decision 4), not private_key. Mark writes need only Read access. Updates the manual scripts/swarm_handoff.py to pass full:true where it re-reads. Revision: also retargets the scripts/swarm_handoff.py UI step to F2's frozen keys (nav-channel-<channel>, thread-<id>, aside) and drops the receipt-view tap. Revision (client-server, contract 15): owns crates/board-rpc/src/calls/read_marks.rs (entries for read_thread_unread, read_channel_unread, mark_read and unread_count); MCP and CLI reads go through the Client, and tests run against a TestServer."
+  },
+  {
+   "id": "S02",
+   "title": "Delivery: notification routing, digests, board hook and board_inbox",
+   "foundation": false,
+   "detail_group": 2,
+   "goal": "Fill delivery::route with the reasons in contract 3.3 (mention, escalation, task, reply, leads), budget-charged inside active runs. Own digest rendering and framing, the generic `board hook` dispatcher (identity resolution, fail-open, Stop continuation cap, user-session registration), the text pseudo-harness (drain, wait) and the board_inbox MCP tool.",
+   "user_visible_outcome": "An agent mentioned in #leads, replied to in its thread, or assigned a task gets a framed digest from `board hook <harness> <event>` and from board_inbox, exactly once. `board hook text wait` blocks inside the server until something arrives. A bad payload or unknown identity prints the harness's no-op and exits 0.",
+   "depends_on": [
+    "F0",
+    "F1"
+   ],
+   "owns_create": [
+    "crates/board-core/tests/delivery_routing.rs",
+    "crates/board-hub/tests/hook_dispatch.rs",
+    "crates/board-cli/tests/hook_cli.rs",
+    "crates/board-cli/tests/mcp_inbox.rs"
+   ],
+   "owns_modify": [
+    "crates/board-core/src/delivery.rs",
+    "crates/board-hub/src/hook.rs",
+    "crates/board-hub/src/digest.rs",
+    "crates/board-mcp/src/tools/inbox.rs",
+    "crates/board-cli/src/hook_cli.rs",
+    "docs/DELIVERY.md",
+    "crates/board-rpc/src/calls/delivery.rs",
+    "crates/board-server/src/handlers/hook.rs"
+   ],
+   "consumes": [
+    "C-DELIVERY-CLAIM",
+    "C-DELIVERY-ROUTE-SEAM",
+    "C-ADAPTER-TRAIT",
+    "C-HOOK-CLI",
+    "C-HUB-API-TYPES",
+    "C-HIERARCHY-API",
+    "C-MCP-CATALOG",
+    "C-REGISTRY-MODULES",
+    "C-TEST-SERVER",
+    "C-HOOK-WIRE",
+    "C-STORE"
+   ],
+   "exposes": [
+    "C-DELIVERY-ROUTING",
+    "C-DIGEST-FRAMING",
+    "C-HOOK-DISPATCH",
+    "C-INBOX-TOOL"
+   ],
+   "notes": "Tests use a test-local adapter (the trait is public) and the text pseudo-harness, so they do not wait on S04 to S07. The permission branch calls board_hub::permissions::decide_blocking (an S15 stub until S15 lands); the test asserts the Ask fallback. Uses Board::session_for, session_upsert_user, session_note_continuation and session_touch, which F0 implements, so S02 does not wait on S03. Must not change run-notification behaviour pinned by the frozen swarm and MCP tests. Revision: defines pub const NOTICE in crates/board-core/src/delivery.rs (board-mcp has no board-hub dependency); fills delivery::route_task (assignee and holder transitions write a task row); read exclusion stays at claim time (no access.rs change). Revision (client-server, contract 15): hook dispatch runs in the server. S02 owns crates/board-server/src/handlers/hook.rs (resolves the board, the adapter and the identity, runs board_hub::hook::run on the board's Store, keeps a confirm token for 30 s and calls hook::confirm when the client confirms) and crates/board-rpc/src/calls/delivery.rs (pending_count, claim_deliveries, mark_delivered, seed_delivery_cursor and the side-effect-free wait method wait_pending). hook_cli.rs is a thin client: read stdin, connect (autostart only when the environment names a Board identity, within the 5 s budget of contract 5.2), send hook.dispatch, print, flush, confirm. `board hook text wait` loops on delivery.wait_pending and then a text drain, so a server restart never loses a digest. No data_version polling and no busy-timeout change."
+  },
+  {
+   "id": "S03",
+   "title": "Hub runtime in the server: requests, sessions, launch, wake, pause and resume, worktrees and the directory policy",
+   "foundation": false,
+   "detail_group": 3,
+   "goal": "Implement the hub that the server runs for each open board (contract 6): the hub_requests queue and session registry API, launch handling (role defaults, account env, allowed-directory policy, git worktrees, LaunchSpec with the board id and server address), the wake pass using the delivery query, woken by the change bus, the check-in watchdog, Stop agents, pause on server stop and resume on the next start, restart reconciliation, agent_launch and agent_stop over MCP, and `board agents` on the CLI. The desktop parts (server banner, Settings › General › Server, Settings › Directories) are S17.",
+   "user_visible_outcome": "With a fake harness on PATH, `board agents launch --role implementer --brief …` (or agent_launch from a lead) creates a worktree under an allowed directory, and the server starts the agent, records its session, and wakes it when someone @mentions it after it goes idle. `board agents stop` stops it, and `board agents launch --wait` waits for the launch inside the server. Stopping the server pauses working agents and the next start resumes them. Launches outside the allowed directories fail with a clear error, and an agent that never checks in is reported as a launch failure in Needs you.",
+   "depends_on": [
+    "F0",
+    "F1"
+   ],
+   "owns_create": [
+    "crates/board-core/tests/hub_requests.rs",
+    "crates/board-hub/tests/hub_runtime.rs",
+    "crates/board-hub/tests/worktrees.rs",
+    "crates/board-cli/tests/agents_cli.rs",
+    "crates/board-cli/tests/mcp_agents.rs"
+   ],
+   "owns_modify": [
+    "crates/board-core/src/hub.rs",
+    "crates/board-hub/src/hub.rs",
+    "crates/board-hub/src/launch.rs",
+    "crates/board-hub/src/worktree.rs",
+    "crates/board-mcp/src/tools/agents.rs",
+    "crates/board-cli/src/agents_cli.rs",
+    "docs/HUB.md",
+    "crates/board-rpc/src/calls/hub.rs",
+    "crates/board-server/src/hub_host.rs"
+   ],
+   "consumes": [
+    "C-HUB-API-TYPES",
+    "C-ADAPTER-TRAIT",
+    "C-PROC",
+    "C-DELIVERY-CLAIM",
+    "C-DIGEST-BASIC",
+    "C-SETTINGS",
+    "C-HIERARCHY-API",
+    "C-TASK-META",
+    "C-STORE",
+    "C-HUB-HOST-SEAM",
+    "C-REGISTRY-MODULES",
+    "C-TEST-SERVER",
+    "C-SERVER-LIFECYCLE"
+   ],
+   "exposes": [
+    "C-HUB-REQUESTS",
+    "C-SESSION-REGISTRY",
+    "C-LAUNCH-SPEC-ASSEMBLY",
+    "C-WAKE-LOOP",
+    "C-HUB-LOOP-CALLS",
+    "C-HUB-HOST"
+   ],
+   "notes": "The largest post-foundation slice. Tests inject test-local adapters (HarnessAdapter is public); a real harness is never required. The loop must call sweeper::tick, the permissions session functions and digest::render as contract 6.5 says (stubs until S12, S15 and S02 land). Calls ensure_leads_run (S08) for role=lead, which is a stub until S08 lands, so tests that launch leads create the leads run with swarm_start{kind: leads} directly. Allowed directories are a launch policy, not an OS sandbox; the docs and help text say so. Revision: split. S17 owns the server banner, Settings › General › Server and Settings › Directories. S03 uses F1's proc.rs helpers (terminate_group, pid_alive, shell_join) and keeps its private accounts query permanently. Revision (client-server, contract 15): there is no `board hub` command, no hub_cli.rs, no hub.lock, no hub_state, no heartbeat and no detach. S03 owns crates/board-server/src/hub_host.rs (the frozen HubHost seam F1 wired: start on board open after readiness, poke on every bus bump, status, stop_agents, shutdown(Pause|Stop)) and crates/board-rpc/src/calls/hub.rs (request_launch, request_stop, request_wake, hub_requests, sessions and the wait method wait_request). The hub loop waits on the board's bus (and a 250 ms session-poll timer), never on data_version. hub_requests stays the durable queue and audit log. Pause writes agent_sessions.state='paused' with launch.paused_from; reconciliation resumes paused sessions that were starting or busy with the Board resume note and leaves idle ones idle and resumable. The watchdog and sweeper clocks start no earlier than the moment this hub began supervising the board. Hub-internal APIs (hub_take_requests, hub_unchecked_sessions and the rest of section 5.2 of S03.md) are not in the registry. Tests: hub_runtime and worktrees drive Hub on a Store in-process; agents_cli and mcp_agents run against a TestServer with the hub on."
+  },
+  {
+   "id": "S04",
+   "title": "Claude Code adapter",
+   "foundation": false,
+   "detail_group": 3,
+   "goal": "Implement the Claude Code adapter end to end: probe and version gates, launch, reattach, resume, wake (hub-owned and user-owned), permission bridge, hook parse and render, account env, board init configuration and skill install, and the model and effort catalog, per contract 5.3.",
+   "user_visible_outcome": "An implementer on a Claude subscription account (its own CLAUDE_CONFIG_DIR), launched by the hub, receives board messages mid-turn through hooks and after its turn through stdin. Its `git push` prompt shows up as a Needs you permission card, and the human's answer unblocks it.",
+   "depends_on": [
+    "F1",
+    "S02",
+    "S03",
+    "S15"
+   ],
+   "owns_create": [
+    "crates/board-hub/tests/claude.rs"
+   ],
+   "owns_modify": [
+    "crates/board-hub/src/adapters/claude/",
+    "crates/board-core/src/harnesses/claude.rs",
+    "docs/harnesses/claude-code.md",
+    "crates/board-cli/tests/init_claude.rs"
+   ],
+   "consumes": [
+    "C-ADAPTER-TRAIT",
+    "C-HOOK-CLI",
+    "C-HOOK-DISPATCH",
+    "C-HUB-REQUESTS",
+    "C-SESSION-REGISTRY",
+    "C-PERMISSION-BRIDGE",
+    "C-PROC",
+    "C-SKILLS",
+    "C-HARNESS-INFO",
+    "C-STORE",
+    "C-HUB-HOST"
+   ],
+   "exposes": [
+    "C-ADAPTER-CLAUDE-CODE"
+   ],
+   "notes": "Hub-owned uses stream-json stdin with a pre-assigned --session-id, per-launch --settings hooks (SessionStart, UserPromptSubmit, PostToolUse, Stop, PermissionRequest; crossSessionInbound accept) and an inline --mcp-config with --strict-mcp-config. Never uses --bare. Strips ANTHROPIC_API_KEY unless the account sets key_env. Gates: permission bridge from 2.1.302; 2.1.224 to 2.1.301 uses --permission-mode dontAsk with --allowedTools from Board rules; refuses below 2.1.224. User-owned wake goes through the messaging socket captured at SessionStart. board init keeps the existing mcpServers.board registration and adds gated hooks and skills. The frozen tests/init.rs and init_upgrade.rs must stay green. Revision: may append to INFO.models and INFO.efforts but must not remove or rename F0-seeded ids, and must not change default_model, default_effort or the order of existing efforts (contract 5.1). Maps tool=\"command\" rules to Bash(<prefix>:*) through permissions::command_prefix, or Bash(<pattern>) for exact patterns, in the 2.1.224 to 2.1.301 fallback. Revision (client-server, contract 15): sessions are launched and owned by the server's hub; LaunchSpec has board_id and server instead of db, its env carries BOARD_ID (and BOARD_SERVER when not the default) instead of BOARD_DB, hook and MCP commands use --board <id>, and state_dir lives under <data>/board/server/boards/<board id>/agents/. Tests seed through support::TempBoard's Store."
+  },
+  {
+   "id": "S05",
+   "title": "Codex adapter",
+   "foundation": false,
+   "detail_group": 3,
+   "goal": "Implement the Codex adapter end to end: probe and version gates, launch, reattach, resume, wake (hub-owned and user-owned), permission bridge, hook parse and render, account env, board init configuration and skill install, and the model and effort catalog, per contract 5.3.",
+   "user_visible_outcome": "A reviewer on a second Codex account (its own CODEX_HOME), launched by the hub, finishes a turn. When the lead @mentions it, `codex exec resume` delivers the message and the reviewer replies in its thread, with the same Board identity as before.",
+   "depends_on": [
+    "F1",
+    "S02",
+    "S03",
+    "S15"
+   ],
+   "owns_create": [
+    "crates/board-hub/tests/codex.rs"
+   ],
+   "owns_modify": [
+    "crates/board-hub/src/adapters/codex/",
+    "crates/board-core/src/harnesses/codex.rs",
+    "docs/harnesses/codex.md",
+    "crates/board-cli/tests/init_codex.rs"
+   ],
+   "consumes": [
+    "C-ADAPTER-TRAIT",
+    "C-HOOK-CLI",
+    "C-HOOK-DISPATCH",
+    "C-HUB-REQUESTS",
+    "C-SESSION-REGISTRY",
+    "C-PERMISSION-BRIDGE",
+    "C-PROC",
+    "C-SKILLS",
+    "C-HARNESS-INFO",
+    "C-STORE",
+    "C-HUB-HOST"
+   ],
+   "exposes": [
+    "C-ADAPTER-CODEX"
+   ],
+   "notes": "Hub-owned uses `codex exec --json` with identity in -c mcp_servers.board args (the MCP env is whitelisted). It keeps the -c list in <state_dir>/adapter.json and rebuilds it from the LaunchSpec on every `codex exec resume`; sessions are idle and resumable between turns. Hub-owned exec has no approval bridge (exec rejects approvals); it runs with -s workspace-write and --add-dir from the allowed directories, and the docs say so. User-owned sessions use a PermissionRequest hook (Board emulates always-allow with its own rules) and `codex queue` wake only when `codex queue --help` succeeds. board init merges hooks into $CODEX_HOME/hooks.json without overwriting, with one fixed command string per event, and tells the user to trust them via /hooks; it never touches notify. Version 0.170.0 or later; refuses below. Revision: may append to INFO.models and INFO.efforts but must not remove or rename F0-seeded ids, and must not change default_model, default_effort or the order of existing efforts (contract 5.1). Writes --db <path> into hooks.json commands when init targets a non-default board (InitContext.db), and the probe notes when the account's hooks.json lacks Board's hooks. Revision (client-server, contract 15): sessions are launched and owned by the server's hub; LaunchSpec has board_id and server instead of db, its env carries BOARD_ID (and BOARD_SERVER when not the default) instead of BOARD_DB, hook and MCP commands use --board <id>, and state_dir lives under <data>/board/server/boards/<board id>/agents/. Tests seed through support::TempBoard's Store. The fixed Codex hook string for a non-default board stays `<board_bin> --db <path> hook codex <Event>` from board init (local config); hub-launched Codex gets --board through its -c MCP args, and the server also resolves a hook's payload session id across open boards."
+  },
+  {
+   "id": "S06",
+   "title": "OpenCode adapter",
+   "foundation": false,
+   "detail_group": 3,
+   "goal": "Implement the OpenCode adapter end to end: probe and version gates, launch, reattach, resume, wake (hub-owned and user-owned), permission bridge, hook parse and render, account env, board init configuration and skill install, and the model and effort catalog, per contract 5.3.",
+   "user_visible_outcome": "A tester on OpenCode, launched by the hub in its own worktree, is woken by a synthetic message when the lead @mentions it. Its bash permission prompts appear in Needs you, and 'Always allow' is remembered.",
+   "depends_on": [
+    "F1",
+    "S02",
+    "S03",
+    "S15"
+   ],
+   "owns_create": [
+    "crates/board-hub/tests/opencode.rs",
+    "crates/board-cli/tests/init_opencode.rs"
+   ],
+   "owns_modify": [
+    "crates/board-hub/src/adapters/opencode/",
+    "crates/board-core/src/harnesses/opencode.rs",
+    "docs/harnesses/opencode.md"
+   ],
+   "consumes": [
+    "C-ADAPTER-TRAIT",
+    "C-HOOK-CLI",
+    "C-HOOK-DISPATCH",
+    "C-HUB-REQUESTS",
+    "C-SESSION-REGISTRY",
+    "C-PERMISSION-BRIDGE",
+    "C-PROC",
+    "C-SKILLS",
+    "C-HARNESS-INFO",
+    "C-STORE",
+    "C-HUB-HOST"
+   ],
+   "exposes": [
+    "C-ADAPTER-OPENCODE"
+   ],
+   "notes": "Hub-owned uses one `opencode serve` per account (XDG_DATA_HOME = account home; password file 0600 in the server's state dir, keyed by board id). Sessions are created over HTTP and Board records the returned ses_ id; MCP identity comes from <cwd>/.opencode/opencode.jsonc (codemode false, protocol legacy, excluded via .git/info/exclude), so OpenCode agents always get their own worktree and shared-workspace launches are refused. Wake is synthetic messages with idempotent msg_board_<hash> ids. Busy and idle come from the /api/event stream, reconciled on reconnect. Permissions come from permission.asked and are answered once or reject; Always allow is answered once because Board keeps the rule. The optional user-owned V2 plugin lives in the adapter directory (include_str) and calls `board hook opencode context|permission`. Requires V2 (2.3.0 or later). The _meta sessionID identity mapping is out of scope. Revision: may append to INFO.models and INFO.efforts but must not remove or rename F0-seeded ids, and must not change default_model, default_effort or the order of existing efforts (contract 5.1). Probes the plugin API at init and in the adapter probe, notes when it is absent, and adds an ignored smoke test against the installed binary. Revision (client-server, contract 15): sessions are launched and owned by the server's hub; LaunchSpec has board_id and server instead of db, its env carries BOARD_ID (and BOARD_SERVER when not the default) instead of BOARD_DB, hook and MCP commands use --board <id>, and state_dir lives under <data>/board/server/boards/<board id>/agents/. Tests seed through support::TempBoard's Store. The OpenCode server password file moves to <data>/board/server/boards/<board id>/opencode/<account>.secret (0600)."
+  },
+  {
+   "id": "S07",
+   "title": "Antigravity adapter",
+   "foundation": false,
+   "detail_group": 3,
+   "goal": "Implement the Antigravity adapter end to end: probe and version gates, launch, reattach, resume, wake (hub-owned and user-owned), permission bridge, hook parse and render, account env, board init configuration and skill install, and the model and effort catalog, per contract 5.3.",
+   "user_visible_outcome": "A docs agent on Antigravity, launched by the hub, receives a digest through PreInvocation and Stop hooks and is woken over stdin (or ACP) when mentioned. On 1.5.12, `board init` and the launch record warn that permission bridging needs 1.5.16, and docs/harnesses/antigravity.md says so. (The one-sign-in note in Settings › Accounts is S09's static text.)",
+   "depends_on": [
+    "F1",
+    "S02",
+    "S03",
+    "S15"
+   ],
+   "owns_create": [
+    "crates/board-hub/tests/antigravity.rs",
+    "crates/board-cli/tests/init_antigravity.rs"
+   ],
+   "owns_modify": [
+    "crates/board-hub/src/adapters/antigravity/",
+    "crates/board-core/src/harnesses/antigravity.rs",
+    "docs/harnesses/antigravity.md",
+    "docs/ANTIGRAVITY-SWARM-RESEARCH.md"
+   ],
+   "consumes": [
+    "C-ADAPTER-TRAIT",
+    "C-HOOK-CLI",
+    "C-HOOK-DISPATCH",
+    "C-HUB-REQUESTS",
+    "C-SESSION-REGISTRY",
+    "C-PERMISSION-BRIDGE",
+    "C-PROC",
+    "C-SKILLS",
+    "C-HARNESS-INFO",
+    "C-STORE",
+    "C-HUB-HOST"
+   ],
+   "exposes": [
+    "C-ADAPTER-ANTIGRAVITY"
+   ],
+   "notes": "Hub-owned on 1.5.16 or later uses `agy acp` (session/new with an mcpServers entry named board-w, session/prompt for wake, session/request_permission for Needs you). On 1.5.12 to 1.5.15 (the installed 1.5.12) it falls back to stream-json stdin with --settings permission pre-grants and a per-worktree .agents/mcp_config.json board-w entry; there is no permission bridge there. Hook identity resolves from payload conversationId only, never from inherited env. Refuses a second concurrent consumer-login account and says so; GEMINI_API_KEY accounts run alongside. Passes --disable-slash-commands and tells agents not to start a native /swarm. board init merges mcp_config.json (handling a 0-byte file), the named 'board' hooks in hooks.json, and skills into ~/.gemini/config/skills, and warns below 1.5.16. Updates or retires the stale docs/ANTIGRAVITY-SWARM-RESEARCH.md. Revision: may append to INFO.models and INFO.efforts but must not remove or rename F0-seeded ids, and must not change default_model, default_effort or the order of existing efforts (contract 5.1). ACP external ids are \"<sessionId>/<rpc id>\" so they are unique across sessions; user-owned Antigravity has only an agent-armed wait (documented). Revision (client-server, contract 15): sessions are launched and owned by the server's hub; LaunchSpec has board_id and server instead of db, its env carries BOARD_ID (and BOARD_SERVER when not the default) instead of BOARD_DB, hook and MCP commands use --board <id>, and state_dir lives under <data>/board/server/boards/<board id>/agents/. Tests seed through support::TempBoard's Store."
+  },
+  {
+   "id": "S08",
+   "title": "Leads, work channels, tiers and escalation",
+   "foundation": false,
+   "detail_group": 2,
+   "goal": "Implement the leads run, work_open (create or reuse a work channel and its run, tier snapshot, link the #leads request thread, post the channel-link card), the two-tier inbox remap and delegate semantics, supervisor_of, board_escalate and escalation bookkeeping, request_links, the decision-request Needs you card, the Settings › Orchestration tier control, the channel-link card and request chips, and the lead, orchestrator and worker prompts and skills.",
+   "user_visible_outcome": "The human posts a request in #leads. A lead answers in the thread, opens #csv-export with work_open (a '# csv-export · Plan … n tasks, m agents' card appears in the thread and the root shows progress chips), and later escalates a question that lands as a decision card in Needs you. With Two tier selected in Settings, new work channels route worker questions to an orchestrator first, and the human↔lead thread stays quiet.",
+   "depends_on": [
+    "F0",
+    "F1",
+    "F2"
+   ],
+   "owns_create": [
+    "crates/board-core/tests/hierarchy.rs",
+    "crates/board-core/tests/escalation_routing.rs",
+    "crates/board-cli/tests/mcp_work.rs",
+    "ui/tests/screen_needs_you_decision.rs",
+    "ui/tests/screen_settings_orchestration.rs",
+    "ui/tests/screen_request_cards.rs"
+   ],
+   "owns_modify": [
+    "crates/board-core/src/hierarchy.rs",
+    "crates/board-core/src/roles/presets/lead.md",
+    "crates/board-core/src/roles/presets/orchestrator.md",
+    "crates/board-core/src/roles/presets/worker-protocol.md",
+    "crates/board-hub/assets/skills/",
+    "crates/board-mcp/src/tools/work.rs",
+    "crates/board-cli/src/work_cli.rs",
+    "ui/src/view/screens/needs_you/decision.rs",
+    "ui/src/state/screens/needs_you/decision.rs",
+    "ui/src/view/screens/settings/orchestration.rs",
+    "ui/src/state/screens/settings/orchestration.rs",
+    "ui/src/view/cards/channel_link.rs",
+    "ui/src/view/cards/request_chips.rs",
+    "ui/src/state/screens/cards/links.rs",
+    "docs/AGENT-ROLES.md",
+    "docs/LEADS.md",
+    "crates/board-core/src/roles/presets/lead-skill.md",
+    "crates/board-core/src/roles/presets/orchestrator-skill.md",
+    "crates/board-rpc/src/calls/hierarchy.rs"
+   ],
+   "consumes": [
+    "C-HIERARCHY-API",
+    "C-SCHEMA",
+    "C-SETTINGS",
+    "C-NEEDS-YOU",
+    "C-BUILTIN-SCHEMAS",
+    "C-MCP-CATALOG",
+    "C-CLI-COMMANDS",
+    "C-UI-SCREEN-SEAMS",
+    "C-UI-CARD-SEAMS",
+    "C-UI-KIT",
+    "C-SKILLS",
+    "C-REGISTRY-MODULES",
+    "C-TEST-SERVER"
+   ],
+   "exposes": [
+    "C-LEADS-RUN",
+    "C-WORK-OPEN",
+    "C-ROUTING-TABLE",
+    "C-ESCALATE",
+    "C-REQUEST-LINKS",
+    "C-PROMPTS"
+   ],
+   "notes": "Legacy runs (kind work, tier single, no delegate) must behave exactly as before; the frozen swarm and MCP tests pin that. Only the human answers permissions. Board does not auto-propagate answers down the tree. Leads launch agents through S03's agent_launch, which is not needed for S08's own tests: they register workers with swarm_add or core calls. Revision: rewrites worker-protocol.md freely (no frozen pin on its text); every prompt states that design decisions belong to the lead; worker-protocol.md tells workers to record the branch and next role of their task with task_update (the CLI equivalent is `board --worker NAME tasks update ID --branch B`); lead.md tells leads to withdraw a merge request with merge-withdrawal@1 when review finds a problem. Revision (client-server, contract 15): owns crates/board-rpc/src/calls/hierarchy.rs (ensure_leads_run, work_open, escalate, request_links, run_links and the F0 hierarchy reads); MCP, CLI and UI reach them through the Client; UI and MCP tests run against a TestServer."
+  },
+  {
+   "id": "S09",
+   "title": "Roles editor and accounts",
+   "foundation": false,
+   "detail_group": 4,
+   "goal": "Give roles a harness, account, model, effort and skill folders (S09 owns roles.rs after F0). Implement accounts CRUD, `board accounts`, and the roles CLI flags. Build the Roles screen (list with 'model · effort', editor with Name, Harness, Account, Default model, Default effort, Skills folders, New role, Delete role with confirm, empty states) and Settings › Accounts (including the Antigravity one-sign-in note).",
+   "user_visible_outcome": "In Roles, the human picks Codex as the reviewer's harness. The model list switches to Codex models and the Account select lists only Codex accounts. Effort is a low…max segmented control, and skill folders can be added and removed. In Settings › Accounts the human adds 'work-claude' with its own config directory; Board stores only the path and an env-var name.",
+   "depends_on": [
+    "F0",
+    "F1",
+    "F2"
+   ],
+   "owns_create": [
+    "crates/board-core/tests/accounts.rs",
+    "crates/board-core/tests/role_defaults.rs",
+    "crates/board-cli/tests/accounts_cli.rs",
+    "ui/tests/screen_roles.rs",
+    "ui/tests/screen_settings_accounts.rs"
+   ],
+   "owns_modify": [
+    "crates/board-core/src/roles.rs",
+    "crates/board-core/src/roles/presets/integrator.md",
+    "crates/board-core/src/roles/presets/tester.md",
+    "crates/board-core/src/roles/presets/security.md",
+    "crates/board-core/src/accounts.rs",
+    "crates/board-cli/src/roles_cli.rs",
+    "crates/board-cli/src/accounts_cli.rs",
+    "crates/board-core/tests/role_library.rs",
+    "ui/src/view/screens/roles.rs",
+    "ui/src/state/screens/roles.rs",
+    "ui/src/view/screens/settings/accounts.rs",
+    "ui/src/state/screens/settings/accounts.rs",
+    "docs/ROLES-AND-ACCOUNTS.md",
+    "crates/board-rpc/src/calls/roles.rs",
+    "crates/board-rpc/src/calls/accounts.rs"
+   ],
+   "consumes": [
+    "C-SCHEMA",
+    "C-HARNESS-INFO",
+    "C-ROLE-PRESETS",
+    "C-CLI-COMMANDS",
+    "C-UI-SCREEN-SEAMS",
+    "C-UI-KIT",
+    "C-UI-STATE-ACT",
+    "C-REGISTRY-MODULES",
+    "C-TEST-SERVER"
+   ],
+   "exposes": [
+    "C-ACCOUNTS",
+    "C-ROLE-DEFAULTS"
+   ],
+   "notes": "Keeps every existing preset and its prompt; the frozen swarm_and_roles.rs registers workers with them. Never stores credentials: home is a path, key_env is an env-var name. Validation: an account's harness must match the role's harness. The system-prompt editor is not in the design and moves into a 'Prompt' disclosure in the editor, so it is not lost. Revision: never edits crates/board-core/src/hub.rs; keeps the frozen roles_cli helpers (output, roles, skills and the Roles/Skills List and Show variants) that foundation files call; settings sections use section(s, width). Revision (client-server, contract 15): owns crates/board-rpc/src/calls/roles.rs (including the role library writer operations; skill_import takes a path on the server machine, local only) and crates/board-rpc/src/calls/accounts.rs."
+  },
+  {
+   "id": "S10",
+   "title": "Messages tab, thread pane, composer and search",
+   "foundation": false,
+   "detail_group": 4,
+   "goal": "Restyle the Messages tab to the Main artboard: day separators, root cards with reply summary ('9 replies · Last reply from lead-1 at 10:12 AM'), the selected-card highlight, the request chips seam, the channel composer with the B/I/S/link/list/code toolbar, and the 380 px Thread aside with header, close, root, 'n replies' divider and the reply composer (Attach, @, Send). Bring search back as one overlay. Keep the existing messaging features (drafts, attachments, previews, reactions, edit/delete, mention picker, delegated reads) and their legacy tests green.",
+   "user_visible_outcome": "#leads looks like the Main artboard. Clicking a root opens the Thread pane beside it, replies post from the pane, and the toolbar formats the selection. The search button opens an overlay that finds messages across readable channels.",
+   "depends_on": [
+    "F0",
+    "F2"
+   ],
+   "owns_create": [
+    "ui/tests/screen_messages.rs",
+    "ui/tests/screen_thread.rs",
+    "ui/tests/screen_search.rs"
+   ],
+   "owns_modify": [
+    "ui/src/state.rs",
+    "ui/src/state/browse.rs",
+    "ui/src/state/compose_keys.rs",
+    "ui/src/state/drafts.rs",
+    "ui/src/state/files.rs",
+    "ui/src/state/files/avif.rs",
+    "ui/src/state/people.rs",
+    "ui/src/state/raster_motion.rs",
+    "ui/src/view/screens/messages.rs",
+    "ui/src/view/screens/thread.rs",
+    "ui/src/view/screens/search.rs",
+    "ui/src/view/messages.rs",
+    "ui/src/view/messages/composebox.rs",
+    "ui/src/view/rich.rs",
+    "ui/src/view/rich/evidence.rs",
+    "ui/src/view/properties.rs",
+    "ui/src/view/preview.rs",
+    "ui/src/view/delivery.rs",
+    "ui/src/view/people.rs",
+    "ui/src/view/filters.rs",
+    "ui/tests/legacy_messages.rs",
+    "ui/README.md",
+    "docs/inspector.png",
+    "docs/inspector-dark.png",
+    "docs/inspector-thread.png",
+    "docs/inspector-compact.png",
+    "scripts/inspect-visuals.py"
+   ],
+   "consumes": [
+    "C-UI-TOKENS",
+    "C-UI-KIT",
+    "C-UI-ROUTES",
+    "C-UI-SCREEN-SEAMS",
+    "C-UI-CARD-SEAMS",
+    "C-UI-STATE-ACT",
+    "C-UI-TEST-HARNESS",
+    "C-UI-KEYS",
+    "C-CLIENT",
+    "C-TEST-SERVER"
+   ],
+   "exposes": [
+    "C-MESSAGES-SCREEN"
+   ],
+   "notes": "Owns ui/README.md (the UI's docs page) and refreshes the docs/inspector*.png screenshots with scripts/inspect-visuals.py (handed over by F2; S10 owns it afterwards). Owns ui/src/state.rs after F2 and must keep F2's State API (go, open_channel, set_aside, act, screens, aside, unread_counts, needs_you_count, tabs) unchanged for the other screen slices. Must keep calling cards::block and cards::request_chips where the artboard places them. The work channel's Messages tab, which the designs do not show, uses the same view. Revision: not split; keeps guard-reply, inspect-<id> and composer-private reachable inside aside_conversation for both Aside::Thread and Aside::Review; fills F2's search::overlay and search::escape and keeps F2's State::escape_messaging. Revision (client-server, contract 15): State reaches the board only through the Client in State.conn (P2); refresh is driven by P2's sync_version check on the 1 s poll and own-write adoption (contract 15.11), never data_version; S10 keeps calling the frozen State::tick_server path and never edits ui/src/state/connection.rs (S17)."
+  },
+  {
+   "id": "S11",
+   "title": "Specs: spec records, Specs tab, spec card, Open in editor",
+   "foundation": false,
+   "detail_group": 2,
+   "goal": "Implement specs (save and upsert by channel and path, list, get), the spec_save and specs_list tools, `board specs`, the #leads Specs tab (a card grid with file icon, title, summary, mono path, 'author, date' and Open in editor), and the spec card inside messages, rendered from a spec@1 block.",
+   "user_visible_outcome": "A lead calls spec_save for specs/csv-export.md on T-1 with reply_to its #leads thread. The thread shows the spec card, the #leads Specs tab lists it, and Open in editor opens the file in $VISUAL, $EDITOR or the OS opener.",
+   "depends_on": [
+    "F0",
+    "F1",
+    "F2"
+   ],
+   "owns_create": [
+    "crates/board-core/tests/specs.rs",
+    "crates/board-cli/tests/mcp_specs.rs",
+    "ui/tests/screen_specs.rs"
+   ],
+   "owns_modify": [
+    "crates/board-core/src/specs.rs",
+    "crates/board-mcp/src/tools/specs.rs",
+    "crates/board-cli/src/specs_cli.rs",
+    "ui/src/view/screens/specs.rs",
+    "ui/src/state/screens/specs.rs",
+    "ui/src/view/cards/spec.rs",
+    "ui/src/state/screens/cards/spec.rs",
+    "docs/SPECS.md",
+    "crates/board-rpc/src/calls/specs.rs"
+   ],
+   "consumes": [
+    "C-SCHEMA",
+    "C-BUILTIN-SCHEMAS",
+    "C-MCP-CATALOG",
+    "C-CLI-COMMANDS",
+    "C-UI-SCREEN-SEAMS",
+    "C-UI-CARD-SEAMS",
+    "C-UI-KIT",
+    "C-UI-OS",
+    "C-REGISTRY-MODULES",
+    "C-TEST-SERVER"
+   ],
+   "exposes": [
+    "C-SPECS"
+   ],
+   "notes": "The grid's column count comes from the width passed to view() (Rune has no auto-fill grid). Paths are repo-relative with no '..'; Open in editor joins them with repo_root and refuses anything outside it. Revision (client-server, contract 15): owns crates/board-rpc/src/calls/specs.rs; the UI refreshes on the server's change bus. Open in editor joins the spec path with repo_root on the client machine, which is the server machine while the server is local (remote-later gap, contract 15.14)."
+  },
+  {
+   "id": "S12",
+   "title": "Agents roster and liveness: Agents tabs, Add a lead, Remove, silence sweeper",
+   "foundation": false,
+   "detail_group": 4,
+   "goal": "Implement roster() for #leads (Leads, Orchestrators, People 'Owner of this hub') and work channels (Orchestrator, Agents), with model, harness, status pill from sessions, and 'Running # csv-export: 5 tasks, 4 agents' subtitles. Build the Agents tab with the 'Add a lead' flow (role lead, harness, account, model and effort defaults from the role, through request_launch) and Remove (request_stop). Implement the silence sweeper (core sweep_silence plus the hub sweeper tick) and the Settings › Agents section (minutes of silence).",
+   "user_visible_outcome": "In #leads › Agents the human clicks 'Add a lead', picks Claude, and lead-1 appears as 'working'; Remove stops it. When an implementer goes quiet past the configured minutes, its pill turns 'stalled', its claimed task reopens, and the lead gets a mention saying so.",
+   "depends_on": [
+    "F0",
+    "F1",
+    "F2",
+    "S03",
+    "S08",
+    "S09"
+   ],
+   "owns_create": [
+    "crates/board-core/tests/roster.rs",
+    "crates/board-core/tests/silence.rs",
+    "crates/board-hub/tests/sweeper.rs",
+    "ui/tests/screen_agents.rs",
+    "ui/tests/screen_settings_agents.rs"
+   ],
+   "owns_modify": [
+    "crates/board-core/src/roster.rs",
+    "crates/board-core/src/silence.rs",
+    "crates/board-hub/src/sweeper.rs",
+    "ui/src/view/screens/agents.rs",
+    "ui/src/state/screens/agents.rs",
+    "ui/src/view/screens/settings/agents.rs",
+    "ui/src/state/screens/settings/agents.rs",
+    "docs/AGENTS-AND-LIVENESS.md",
+    "crates/board-rpc/src/calls/roster.rs"
+   ],
+   "consumes": [
+    "C-HUB-REQUESTS",
+    "C-SESSION-REGISTRY",
+    "C-HUB-LOOP-CALLS",
+    "C-TASK-META",
+    "C-HIERARCHY-API",
+    "C-SETTINGS",
+    "C-HARNESS-INFO",
+    "C-UI-SCREEN-SEAMS",
+    "C-UI-KIT",
+    "C-UI-STATE-ACT",
+    "C-REGISTRY-MODULES",
+    "C-TEST-SERVER"
+   ],
+   "exposes": [
+    "C-ROSTER",
+    "C-SILENCE"
+   ],
+   "notes": "Depends on S03 for request_launch, request_stop and real session states. Silence is defined in contract 6.6 and is not a launch failure. Reopening uses F0's reopen_held_by. Revision: the sweeper skips agents awaiting a human permission (AWAITING_HUMAN_SQL), with an open decision request they authored, or with an unverified handoff on their claimed task. Add a lead explains an empty allowed-directory list and disables OpenCode. Brief opens the thread through State::set_aside. Revision (client-server, contract 15): owns crates/board-rpc/src/calls/roster.rs (roster and roster_links). sweep_silence and the hub sweeper take a floor, the time the hub began supervising the board, so server downtime never counts as silence; paused sessions are never swept and show the 'paused' status word."
+  },
+  {
+   "id": "S13",
+   "title": "Tasks: T-numbers, wanted and next role, branch, display status, List and Board",
+   "foundation": false,
+   "detail_group": 4,
+   "goal": "Own automation/tasks.rs after F0. Implement task_cards (display status rules, owner or wanted-role chip, blocked-by including the You chip for pending permissions and decisions, blocks, thread counts), the task_update tool, `board tasks update`, tasks_plan item fields, and the CsvExport Tasks tab: a List grouped by status with columns ID · Task · Owner or wanted role · Blocked by · Threads, and a Board of kanban columns, with the List/Board segmented control. Add the ADR 0001 note that wanted_role is a hint, never a claim queue.",
+   "user_visible_outcome": "#csv-export › Tasks shows T-1 to T-5 grouped as Blocked, In review and Done, with 'any tester' dashed chips and a You chip on T-3 that opens Needs you. The Board toggle shows the same tasks as kanban columns, and T-ids open task detail.",
+   "depends_on": [
+    "F0",
+    "F1",
+    "F2"
+   ],
+   "owns_create": [
+    "crates/board-core/tests/task_cards.rs",
+    "crates/board-cli/tests/mcp_task_update.rs",
+    "ui/tests/screen_tasks.rs"
+   ],
+   "owns_modify": [
+    "crates/board-core/src/automation/tasks.rs",
+    "crates/board-core/src/automation/tasks/plans.rs",
+    "crates/board-core/src/automation/task_cards.rs",
+    "crates/board-mcp/src/tools/task_meta.rs",
+    "crates/board-cli/src/task_fields_cli.rs",
+    "crates/board-core/tests/tasks.rs",
+    "ui/src/view/screens/tasks.rs",
+    "ui/src/state/screens/tasks.rs",
+    "docs/AUTOMATION.md",
+    "docs/adr/0001-explicit-work.md",
+    "crates/board-rpc/src/calls/tasks.rs"
+   ],
+   "consumes": [
+    "C-SCHEMA",
+    "C-TASK-META",
+    "C-MCP-CATALOG",
+    "C-CLI-COMMANDS",
+    "C-UI-SCREEN-SEAMS",
+    "C-UI-KIT",
+    "C-UI-ROUTES",
+    "C-REGISTRY-MODULES",
+    "C-TEST-SERVER"
+   ],
+   "exposes": [
+    "C-TASK-CARDS",
+    "C-DISPLAY-STATUS"
+   ],
+   "notes": "Must keep set_task_meta and reopen_held_by signatures and semantics (S03 and S12 use them). Reads permission_requests and escalations directly for the You blocker, since F0 created those tables. Group order: Blocked, Ready, In progress, In review, Done, Failed or Cancelled; empty groups are hidden in the List and shown as empty columns on the Board only for Blocked, In progress, In review and Done. Revision: fills F0's open_merge_requests stub; uses AWAITING_HUMAN_SQL for permission blockers; follows escalations.escalated_from (at most 3 hops) for decision blockers. Revision (user answers): a later merge-withdrawal@1 also closes a merge request; task_update serves worker connections too, and core limits a worker to the branch and next role of a task it holds or is assigned. Revision (client-server, contract 15): owns crates/board-rpc/src/calls/tasks.rs (the existing task entries plus set_task_meta, task_cards and task_card); the Tasks tab refreshes on the change bus."
+  },
+  {
+   "id": "S14",
+   "title": "Task detail, named task threads, Review pane and merge card",
+   "foundation": false,
+   "detail_group": 4,
+   "goal": "Implement task_threads (open, adopt, close named threads with outcomes), task_detail (card, description, threads, review pane choice, receipt), the task_thread tool and `board tasks thread`, the TaskDetail screen (breadcrumb back to List or Board, title, description, property panel with Status, Owner, Next role, Blocked by, Blocks and Branch, Threads list with Open/Closed pills and its empty state), the Review aside, merge_requests over merge-request@1 evidence (closed by a later merge-withdrawal@1), the withdrawn note in task detail, and the Needs you review/merge card (Branch, Changes, Tests, Review, Open merge request).",
+   "user_visible_outcome": "Opening T-2 shows its fields and Design, Implementation and Review threads. The Review pane beside it shows the review conversation with a reply composer. When the lead posts merge-request@1, Needs you shows 'T-2 is ready for your review and merge', and Open merge request opens the URL. If the lead withdraws it with merge-withdrawal@1, the card goes away and T-2 shows 'Merge request withdrawn: <reason>'.",
+   "depends_on": [
+    "F0",
+    "F1",
+    "F2",
+    "S10",
+    "S13",
+    "S02"
+   ],
+   "owns_create": [
+    "crates/board-core/tests/task_threads.rs",
+    "crates/board-core/tests/merge_requests.rs",
+    "crates/board-cli/tests/mcp_task_threads.rs",
+    "ui/tests/screen_task_detail.rs",
+    "ui/tests/screen_needs_you_review.rs"
+   ],
+   "owns_modify": [
+    "crates/board-core/src/task_threads.rs",
+    "crates/board-core/src/review.rs",
+    "crates/board-mcp/src/tools/task_threads.rs",
+    "crates/board-cli/src/task_threads_cli.rs",
+    "ui/src/view/screens/task_detail.rs",
+    "ui/src/view/screens/review.rs",
+    "ui/src/state/screens/task_detail.rs",
+    "ui/src/view/screens/needs_you/review.rs",
+    "ui/src/state/screens/needs_you/review.rs",
+    "docs/TASK-REVIEW.md",
+    "crates/board-rpc/src/calls/review.rs",
+    "crates/board-rpc/src/calls/task_threads.rs"
+   ],
+   "consumes": [
+    "C-TASK-CARDS",
+    "C-SCHEMA",
+    "C-BUILTIN-SCHEMAS",
+    "C-NEEDS-YOU",
+    "C-MCP-CATALOG",
+    "C-CLI-COMMANDS",
+    "C-UI-SCREEN-SEAMS",
+    "C-UI-KIT",
+    "C-UI-OS",
+    "C-UI-STATE-ACT",
+    "C-REGISTRY-MODULES",
+    "C-TEST-SERVER"
+   ],
+   "exposes": [
+    "C-TASK-THREADS",
+    "C-TASK-DETAIL",
+    "C-MERGE-REQUESTS"
+   ],
+   "notes": "Depends on S13's task_card. Swarm receipts (handoffs and checks for exact revisions) appear in task detail, replacing the removed Swarms receipt view. The Review aside is kit::side_pane with its own header around thread::aside_conversation(s, width, \"review-\") (contract 9.4; signature frozen by F2, body by S10, hence the S10 dependency for its reply test). Diffstat and the merge URL come from the lead's merge-request@1 payload; Board does not run git here. Revision: asserts that the opening mention of a new task thread reaches the reviewer through S02's routing. Revision (user answers): adds MergeWithdrawal and Board::merge_withdrawal in review.rs for the task detail note. Revision (client-server, contract 15): owns crates/board-rpc/src/calls/review.rs (merge_requests, merge_withdrawal) and crates/board-rpc/src/calls/task_threads.rs (task_thread, task_threads, task_detail)."
+  },
+  {
+   "id": "S15",
+   "title": "Permission bridge: requests, always-allow rules, Needs you permission card",
+   "foundation": false,
+   "detail_group": 2,
+   "goal": "Implement permission requests and rules in core (open with a rule match, decide, expire, list, link to the agent's claimed task and channel, FYI mention to the supervisor), the board-hub bridge (decide_blocking for hook-based harnesses; on_session_ask, session_decisions and mark_answered for session-based ones), `board permissions`, and the Needs you permission card ('implementer-2 wants to run a command', code block, Runs in, Why, Allow once, Always allow, Deny).",
+   "user_visible_outcome": "When an agent's harness asks to run `git push origin t-3-export-button`, Needs you shows the card and the task shows Blocked by You. Allow once lets that call through, Always allow also stores the rule ('git push *' under that directory) so the next identical request passes automatically, and Deny refuses it.",
+   "depends_on": [
+    "F0",
+    "F1",
+    "F2"
+   ],
+   "owns_create": [
+    "crates/board-core/tests/permissions.rs",
+    "crates/board-hub/tests/permission_bridge.rs",
+    "crates/board-cli/tests/permissions_cli.rs",
+    "ui/tests/screen_needs_you_permission.rs"
+   ],
+   "owns_modify": [
+    "crates/board-core/src/permissions.rs",
+    "crates/board-hub/src/permissions.rs",
+    "crates/board-cli/src/permissions_cli.rs",
+    "ui/src/view/screens/needs_you/permission.rs",
+    "ui/src/state/screens/needs_you/permission.rs",
+    "docs/PERMISSIONS.md",
+    "crates/board-rpc/src/calls/permissions.rs"
+   ],
+   "consumes": [
+    "C-SCHEMA",
+    "C-NEEDS-YOU",
+    "C-ADAPTER-TRAIT",
+    "C-HUB-API-TYPES",
+    "C-HIERARCHY-API",
+    "C-CLI-COMMANDS",
+    "C-UI-SCREEN-SEAMS",
+    "C-UI-KIT",
+    "C-UI-STATE-ACT",
+    "C-REGISTRY-MODULES",
+    "C-TEST-SERVER"
+   ],
+   "exposes": [
+    "C-PERMISSION-CORE",
+    "C-PERMISSION-BRIDGE"
+   ],
+   "notes": "Only the human (the trusted person) can decide; agents cannot approve permissions. Permission waits run in the server on Store::wait_until (woken by the bus, rechecked every second) up to the adapter's timeout, then expire and return None so the harness shows its own prompt. Harness slices call these functions; this slice tests them with test-local adapters and fake sessions. Revision: AWAITING_HUMAN_SQL and STALE_HOOK_SECS are declared by F0 and kept unchanged; permission_open coalesces an identical pending hook ask from the same session; decide_blocking touches the session when the wait starts and at most every 30 s. Revision (client-server, contract 15): owns crates/board-rpc/src/calls/permissions.rs. decide_blocking runs in the server (called by the hook handler) and waits on the board's change bus through Store::wait_until instead of a 500 ms poll; a hook client that disconnects cancels the wait and expires its request, and one that reconnects after a server restart re-issues the same ask, which permission_open coalesces."
+  },
+  {
+   "id": "S16",
+   "title": "Settings › Advanced: Sync, Access, Schemas, Watchers, Profiles",
+   "foundation": false,
+   "detail_group": 4,
+   "goal": "Move the views the designs drop into Settings › Advanced tabs and restyle them with the kit: Sync (sources and connector inbox), Access (grants, credentials, explain), Schemas, Watchers, and Profiles (profile switcher and directory). Own the legacy Desk and the advanced tests F2 moved.",
+   "user_visible_outcome": "Settings › Advanced has Sync, Access, Schemas, Watchers and Profiles tabs that work as the old pages did, in the new look. The profile switcher that left the sidebar lives under Profiles.",
+   "depends_on": [
+    "F2"
+   ],
+   "owns_create": [
+    "ui/tests/screen_advanced.rs"
+   ],
+   "owns_modify": [
+    "ui/src/view/screens/settings/advanced.rs",
+    "ui/src/view/workspace.rs",
+    "ui/src/view/workspace/admin.rs",
+    "ui/src/view/workspace/sources.rs",
+    "ui/src/state/workspace.rs",
+    "ui/src/state/workspace/tests.rs",
+    "ui/src/state/sources.rs",
+    "ui/src/state/templates.rs",
+    "ui/tests/legacy_advanced.rs",
+    "docs/ACCESS.md",
+    "scripts/inspect-source-settings.py"
+   ],
+   "consumes": [
+    "C-UI-TOKENS",
+    "C-UI-KIT",
+    "C-UI-ROUTES",
+    "C-UI-SCREEN-SEAMS",
+    "C-UI-TEST-HARNESS",
+    "C-CLIENT",
+    "C-TEST-SERVER"
+   ],
+   "exposes": [
+    "C-ADVANCED-SETTINGS"
+   ],
+   "notes": "Also hosts the existing zoom control (Advanced › Profiles, under Display); F2 keeps the zoom keyboard shortcuts in the shell. Pure UI. No core changes. Removes dead Desk fields once their last use is gone, all inside its own files. Revision: also retargets scripts/inspect-source-settings.py to the Settings › Advanced keys; removes only Desk fields already dead in F2's tree and absent from the shared seam table; advanced::view takes the AdvancedTab. Revision (client-server, contract 15): the Advanced views call the Client; the profile switcher goes through the connection's set_profile; the layout file already lives in the client's config directory (P2)."
+  },
+  {
+   "id": "S17",
+   "title": "The server in the desktop app: connection banner, Settings › General › Server and Settings › Directories",
+   "foundation": false,
+   "detail_group": 3,
+   "goal": "Own the desktop app's connection to the server (P2's Connection): the server banner (starting, reconnecting, not running with Start server, updated with Restart server), the Settings › General › Server section (status, Stop agents, Stop server, Restart server, with confirmations), suppression of autostart after the person stops the server, and Settings › Directories (list, add, remove, the policy note).",
+   "user_visible_outcome": "With no server running, the app starts one and shows 'Starting Board's server…' until it answers. If the server stops, a banner says so and offers Start server. Settings › General › Server shows the server's status and offers Stop agents (stops every agent on this board), Stop server (pauses working agents, which resume when the server starts again) and Restart server. After an update the app offers Restart server instead of restarting a server whose agents are busy. Settings › Directories lists, adds and removes allowed directories and explains that this is a launch policy, not an OS sandbox.",
+   "depends_on": [
+    "F0",
+    "F1",
+    "F2",
+    "S03"
+   ],
+   "owns_create": [
+    "ui/tests/screen_settings_directories.rs",
+    "ui/tests/screen_server_banner.rs",
+    "ui/tests/screen_settings_server.rs"
+   ],
+   "owns_modify": [
+    "ui/src/state/connection.rs",
+    "ui/src/state/screens/server.rs",
+    "ui/src/view/screens/server_banner.rs",
+    "ui/src/state/screens/settings/server.rs",
+    "ui/src/view/screens/settings/server.rs",
+    "ui/src/view/screens/settings/directories.rs",
+    "ui/src/state/screens/settings/directories.rs",
+    "docs/DESKTOP-SERVER.md"
+   ],
+   "consumes": [
+    "C-UI-CONNECTION",
+    "C-SERVER",
+    "C-SERVER-LIFECYCLE",
+    "C-HUB-HOST",
+    "C-SETTINGS",
+    "C-UI-SCREEN-SEAMS",
+    "C-UI-KIT",
+    "C-UI-STATE-ACT",
+    "C-UI-TEST-HARNESS",
+    "C-UI-KEYS",
+    "C-TEST-SERVER"
+   ],
+   "exposes": [
+    "C-SERVER-UI"
+   ],
+   "notes": "Replaces the old hub-autostart slice: there is no `board hub`, no hub autostart, no tray and no keep-running window; closing the window closes the app and leaves the server and its agents running. Owns ui/src/state/connection.rs after P2 and keeps its frozen methods (contract 9.4). Stop server and Restart server are owner-only and confirm first; after Stop server no client starts the server again (the stopped marker of contract 15.9, which also stops a reconnecting wait or a typed board command) until the person presses Start server or runs `board server restart`. Restart server is stop(Restart), wait for the socket to close, start, reconnect; the new server resumes paused agents. The stale-server prompt follows contract 15.9: a newer app restarts an idle server by itself and asks when agents are busy. A delegated (credential) app shows status only. Draws the NoBoardProgram banner (\"Board's server could not be started because the `board` program is missing. Reinstall Board.\"; K17) and tests it by running a copy of board-ui from a temp dir with no `board` beside it, an empty PATH and no BOARD_BIN. Tests stop and restart the fixture's TestServer and use its stale flag; no BOARD_HUB_* variables exist. Never edits ui/src/state.rs, ui/src/main.rs or S12's Settings › Agents files."
+  }
+ ],
+ "waves": [
+  {
+   "wave": 0,
+   "slice_ids": [
+    "P0"
+   ],
+   "note": "Server foundation. Serial and alone; no client changes yet."
+  },
+  {
+   "wave": 1,
+   "slice_ids": [
+    "P1",
+    "P2",
+    "P3"
+   ],
+   "note": "Client migrations: the CLI and MCP, the desktop app, and REST each switch to the server. Their files are disjoint and P0 pre-added every manifest dependency, so they run in parallel; the full existing suite is their oracle."
+  },
+  {
+   "wave": 2,
+   "slice_ids": [
+    "F0"
+   ],
+   "note": "Core schema and seams on top of the server. Serial and alone."
+  },
+  {
+   "wave": 3,
+   "slice_ids": [
+    "F1",
+    "F2"
+   ],
+   "note": "Integration and UI foundations. Their files are disjoint and both build only on F0. If the orchestrator wants strictly serial foundation work, run F1 then F2; nothing else changes."
+  },
+  {
+   "wave": 4,
+   "slice_ids": [
+    "S01",
+    "S02",
+    "S03",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S13",
+    "S15",
+    "S16"
+   ],
+   "note": "Everything that needs only the foundations. Each slice compiles against foundation stubs for the others."
+  },
+  {
+   "wave": 5,
+   "slice_ids": [
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S12",
+    "S14",
+    "S17"
+   ],
+   "note": "Harness adapters need the hook dispatcher (S02), the hub (S03) and the permission bridge (S15) for end-to-end tests. S12 needs hub requests and sessions (S03) and the leads and role work of S08 and S09. S14 needs task cards (S13), the aside conversation renderer (S10) and routing (S02). S17 needs S03's hub host for Stop agents, pause and resume."
+  }
+ ]
+}
